@@ -727,7 +727,7 @@ export default function LeadTable({
                       <User size={20} />
                     </div>
                     <div className="min-w-0 flex-1 overflow-hidden">
-                      <Link href={`/leads/${lead.id}`} dir="auto" className="font-bold text-white text-[15px] truncate text-right block hover:text-accent-soft hover:underline transition-colors" title={lead.name}>{lead.name}</Link>
+                      <Link href={`/leads/${lead.id}`} dir="auto" className="font-bold text-white text-[15px] leading-snug break-words text-right block hover:text-accent-soft hover:underline transition-colors" title={lead.name}>{lead.name}</Link>
                       <p dir="auto" className="text-[11px] text-slate-400 mt-0.5 truncate text-right" title={lead.company || ""}>{lead.company || "—"}</p>
                     </div>
                   </div>
