@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { isLoginLocked, recordFailedLogin, clearLoginAttempts } from "@/lib/login-rate-limit";
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 8 * 60 * 60 }, // 8h — reasonable for internal staff tool
@@ -18,11 +19,22 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.username || !credentials?.password) return null;
 
+        const { locked, retryAfterMs } = isLoginLocked(credentials.username);
+        if (locked) {
+          const minutes = Math.ceil((retryAfterMs ?? 0) / 60000);
+          throw new Error(
+            `Too many failed login attempts. Please try again in ${minutes} minute(s).`
+          );
+        }
+
         const user = await prisma.user.findUnique({
           where: { username: credentials.username },
         });
 
-        if (!user || !user.isActive) return null;
+        if (!user || !user.isActive) {
+          recordFailedLogin(credentials.username);
+          return null;
+        }
 
         if (!user.passwordHash) {
           throw new Error(
@@ -31,7 +43,12 @@ export const authOptions: NextAuthOptions = {
         }
 
         const isValid = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!isValid) return null;
+        if (!isValid) {
+          recordFailedLogin(credentials.username);
+          return null;
+        }
+
+        clearLoginAttempts(credentials.username);
 
         return {
           id: user.id,
