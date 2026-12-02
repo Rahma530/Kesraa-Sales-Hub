@@ -22,8 +22,6 @@ import {
   Phone,
   Link2,
   Bot,
-  MessageCircle,
-  Smartphone,
   X,
   ClipboardList,
 } from "lucide-react";
@@ -231,83 +229,6 @@ export default function LeadTable({
   const [createMeetingLink, setCreateMeetingLink] = useState<string | null>(null);
   const [createMeetingWarning, setCreateMeetingWarning] = useState<string | null>(null);
   const [createMeetingError, setCreateMeetingError] = useState<string | null>(null);
-
-  // WhatsApp modal
-  const [waModalOpen, setWaModalOpen] = useState(false);
-  const [waTargetPhone, setWaTargetPhone] = useState("");
-  const [waTargetName, setWaTargetName] = useState("");
-  const [waStatus, setWaStatus] = useState<"DISCONNECTED"|"INITIALIZING"|"QR_READY"|"CONNECTED">("DISCONNECTED");
-  const [waQr, setWaQr] = useState<string|null>(null);
-  const [waMessage, setWaMessage] = useState("");
-  const [waSending, setWaSending] = useState(false);
-  const [waSendError, setWaSendError] = useState("");
-
-  // Poll WhatsApp status when modal is open
-  useEffect(() => {
-    if (!waModalOpen) return;
-    const poll = async () => {
-      try {
-        const res = await fetch(`/api/whatsapp/status?t=${Date.now()}`);
-        if (res.ok) {
-          const data = await res.json();
-          setWaStatus(data.status);
-          setWaQr(data.qrCodeBase64);
-        }
-      } catch {}
-    };
-    poll();
-    const iv = setInterval(poll, 3000);
-    return () => clearInterval(iv);
-  }, [waModalOpen]);
-
-  const handleStartWa = async (phone: string, name: string) => {
-    setWaTargetPhone(phone);
-    setWaTargetName(name);
-    setWaMessage(`Hi ${name}, this is the Kesra AI team.`);
-    setWaSendError("");
-    setWaModalOpen(true);
-    // Trigger initialization if disconnected
-    const st = await fetch(`/api/whatsapp/status?t=${Date.now()}`).then(r=>r.json()).catch(()=>({}));
-    if (st.status === "DISCONNECTED") {
-      await fetch("/api/whatsapp/status", { method: "POST" });
-    }
-  };
-
-  const handleSendWaMessage = async () => {
-    if (!waMessage.trim()) return;
-    setWaSending(true);
-    setWaSendError("");
-    try {
-      let phone = waTargetPhone.replace(/\\D/g, "");
-      // Format Saudi Numbers (966)
-      if (phone.startsWith("05")) {
-        phone = "966" + phone.substring(1);
-      } else if (phone.startsWith("5") && phone.length === 9) {
-        phone = "966" + phone;
-      } else if (!phone.startsWith("966")) {
-        // Fallback for other numbers, just ensure it doesn't fail
-        if (phone.startsWith("0")) phone = "966" + phone.substring(1);
-        else phone = "966" + phone;
-      }
-
-      const res = await fetch("/api/whatsapp/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, message: waMessage }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setWaModalOpen(false);
-      // Wait, since this is in CustomerDetailClient, we don't have showToast. 
-      // But we can just use setWaSendError or a small state.
-      // We will pass showToast down as a prop if we want.
-      setWaSendError("Message sent successfully");
-    } catch(e:any) {
-      setWaSendError(e.message || "Error sending message");
-    } finally {
-      setWaSending(false);
-    }
-  };
 
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
@@ -915,7 +836,6 @@ export default function LeadTable({
 
                 {/* Actions */}
                 <div className="mt-2 pt-4 flex gap-2 border-t border-white/[0.03]">
-                  {/* WhatsApp temporarily disabled — see DashboardNav.tsx for why */}
                   {/* Same destination as clicking the lead's name — the lead's
                       own page now has everything (details, edits, actions,
                       comments) in one place, so this no longer opens the old
@@ -1009,84 +929,6 @@ export default function LeadTable({
           >
             Next
           </button>
-        </div>
-      )}
-
-      {/* WhatsApp Internal Modal */}
-      {waModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-          <div className="bg-[#0f1523] border border-white/10 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col overflow-hidden">
-            {/* Header */}
-            <div className="p-5 border-b border-white/10 flex justify-between items-center">
-              <h3 className="text-white font-bold text-lg flex items-center gap-2">
-                <MessageCircle size={18} className="text-green-400" /> WhatsApp — {waTargetName}
-              </h3>
-              <button onClick={() => setWaModalOpen(false)} className="text-slate-400 hover:text-white transition-colors"><X size={18} /></button>
-            </div>
-
-            <div className="p-6">
-              {/* Disconnected — show connect button */}
-              {waStatus === "DISCONNECTED" && (
-                <div className="text-center py-6">
-                  <p className="text-slate-300 mb-4">WhatsApp is not linked. Click to generate a QR code.</p>
-                  <button
-                    onClick={() => fetch("/api/whatsapp/status", { method: "POST" })}
-                    className="bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-8 rounded-xl transition-colors"
-                  >
-                    Generate QR Code to Link
-                  </button>
-                </div>
-              )}
-
-              {/* Initializing */}
-              {waStatus === "INITIALIZING" && (
-                <div className="text-center py-8">
-                  <div className="w-12 h-12 border-4 border-green-500/20 border-t-green-500 rounded-full animate-spin mx-auto mb-4"></div>
-                  <p className="text-green-400 font-bold">Preparing QR code... please wait</p>
-                  <p className="text-sm text-slate-400 mt-2">This may take a few seconds</p>
-                </div>
-              )}
-
-              {/* QR Ready */}
-              {waStatus === "QR_READY" && waQr && (
-                <div className="text-center">
-                  <p className="text-white font-bold mb-4 flex items-center justify-center gap-1.5"><Smartphone size={16} /> Scan this code with your phone</p>
-                  <div className="bg-white p-3 rounded-2xl inline-block mb-4 shadow-xl">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={waQr} alt="WhatsApp QR" width={220} height={220} />
-                  </div>
-                  <div className="text-right text-sm text-slate-300 space-y-2 bg-white/5 p-3 rounded-xl border border-white/10">
-                    <p>1. Open <strong>WhatsApp</strong> on your phone</p>
-                    <p>2. Go to <strong>Settings</strong> → <strong>Linked Devices</strong></p>
-                    <p>3. Tap <strong>Link a Device</strong> and scan the code</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Connected — show message box */}
-              {waStatus === "CONNECTED" && (
-                <div>
-                  <div className="flex items-center gap-2 mb-4 text-green-400 font-bold">
-                    <CheckCircle2 size={16} /> Connected — Send message to {waTargetName}
-                  </div>
-                  <textarea
-                    className="w-full h-28 bg-[#0e1320] border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-green-500 resize-none mb-3"
-                    value={waMessage}
-                    onChange={(e) => setWaMessage(e.target.value)}
-                    placeholder="Write your message..."
-                  />
-                  {waSendError && <p className="text-red-400 text-xs mb-3">{waSendError}</p>}
-                  <button
-                    onClick={handleSendWaMessage}
-                    disabled={waSending || !waMessage.trim()}
-                    className="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 rounded-xl disabled:opacity-50 transition-colors"
-                  >
-                    {waSending ? "Sending..." : "Send Message"}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
       )}
 

@@ -2,8 +2,8 @@
 const nextConfig = {
   // Produces a trimmed, self-contained build in .next/standalone that only
   // includes the node_modules each page actually needs — instead of the
-  // full node_modules folder (puppeteer/Chromium included). This is what
-  // keeps the Hostinger Archive Upload zip small; see README deploy notes.
+  // full node_modules folder. This is what keeps the Hostinger Archive
+  // Upload zip small; see README deploy notes.
   output: "standalone",
   // Hostinger's build container has a very low OS thread/process limit.
   // Next.js runs type-checking and ESLint in parallel worker threads during
@@ -18,12 +18,6 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   experimental: {
-    // Next.js 14: externalize server-only packages from client bundle
-    serverComponentsExternalPackages: [
-      "whatsapp-web.js",
-      "puppeteer",
-      "puppeteer-core",
-    ],
     serverActions: {
       bodySizeLimit: "10mb",
     },
@@ -32,8 +26,6 @@ const nextConfig = {
     // Prevent webpack from bundling Node.js-only packages on any side
     config.externals = [
       ...(config.externals || []),
-      "whatsapp-web.js",
-      "puppeteer",
       "@aws-sdk/client-s3",
       "fluent-ffmpeg",
     ];
