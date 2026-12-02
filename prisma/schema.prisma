@@ -361,4 +361,5 @@ model ChatGroupMember {
   joinedAt  DateTime @default(now())
 
   @@unique([groupId, userId])
+  @@index([userId])
 }
