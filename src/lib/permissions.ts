@@ -65,6 +65,12 @@ export const PERMISSIONS = {
   // بيانات الفريق كله — مقتصرة على نفس صلاحيات Upload Lead
   UPLOAD_TELE_SALES_DATA: [Role.ADMIN, Role.HEAD_OF_TELE_SALES] as Role[],
   VIEW_ALL_TELE_SALES_DATA: [Role.ADMIN, Role.HEAD_OF_TELE_SALES] as Role[],
+
+  // Marketing Performance dashboard (ad spend, ROAS, revenue cycles,
+  // payments log) — management-level financial/marketing visibility,
+  // separate from day-to-day lead handling. Same roles for both viewing
+  // and editing (entering cycles/payments) — no read-only tier for this.
+  MANAGE_MARKETING_PERFORMANCE: [Role.ADMIN, Role.HEAD_OF_SALES, Role.HEAD_OF_TELE_SALES] as Role[],
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;

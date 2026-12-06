@@ -27,6 +27,7 @@ export default function DashboardNav({ role }: { role: string }) {
   }
   if (role === "ADMIN" || role === "HEAD_OF_SALES" || role === "HEAD_OF_TELE_SALES") {
     links.push({ href: "/admin/users", label: "Employees" });
+    links.push({ href: "/admin/marketing", label: "Marketing Performance" });
   }
   if (role === "TELE_SALES") {
     links.push({ href: "/tele-sales", label: "My Dashboard" });
