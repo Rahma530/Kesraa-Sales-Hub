@@ -52,7 +52,7 @@ export default function TeleSalesClient({ leads, salesTeam }: { leads: any[], sa
           }`}
           onClick={() => setActiveTab("today")}
         >
-          Today's Follow-ups & New ({todaysLeads.length})
+          Today&apos;s Follow-ups & New ({todaysLeads.length})
         </button>
         <button
           className={`shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-all ${

@@ -1512,7 +1512,7 @@ export function LeadActions({
       {mode === "upload-contract" && isSalesView && (
         <div className="space-y-4 max-w-sm mx-auto">
           <div className="space-y-2 mt-2">
-            <p className="text-sm font-semibold text-slate-400">Upload Lead's Contract</p>
+            <p className="text-sm font-semibold text-slate-400">Upload Lead&apos;s Contract</p>
             {lead.contractUrl && (
               <div className="flex flex-col gap-2 mb-4 mt-2">
                 {lead.contractUrl.split(',').filter(Boolean).map((url, idx) => (

@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
                 required
               />
               <p className="mt-1.5 text-xs text-slate-500">
-                Enter the same email you signed in with — we'll send the reset link there.
+                Enter the same email you signed in with — we&apos;ll send the reset link there.
               </p>
             </div>
 

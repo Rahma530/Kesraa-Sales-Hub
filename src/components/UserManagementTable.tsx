@@ -560,7 +560,7 @@ export default function UserManagementTable({
                     </p>
                     {!isAdmin && (
                       <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                        <AlertTriangle size={12} /> Every row will be added as {ROLE_OPTIONS.find((r) => r.value === managedRole)?.label ?? managedRole}, whatever the sheet's Role column says.
+                        <AlertTriangle size={12} /> Every row will be added as {ROLE_OPTIONS.find((r) => r.value === managedRole)?.label ?? managedRole}, whatever the sheet&apos;s Role column says.
                       </p>
                     )}
                   </div>
