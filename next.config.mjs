@@ -41,13 +41,22 @@ export default withSentryConfig(nextConfig, {
   // ignoreBuildErrors choices above (already type-checked/linted locally).
   silent: true,
 
-  // Skip auto source-map upload: that needs a Sentry auth token wired into
-  // the build environment, which isn't set up yet. Error stack traces will
-  // still work, just without mapping back to original (unminified) source
-  // lines until this is turned on later.
-  sourcemaps: {
-    disable: true,
-  },
+  // Identifies which Sentry org/project to upload source maps to. These two
+  // are not secret (they're just slugs, visible in the Sentry project URL),
+  // so they're safe to commit directly rather than needing their own env
+  // vars. The actual secret is SENTRY_AUTH_TOKEN below, read from the
+  // environment (never committed).
+  org: "kesra",
+  project: "kesraa-sales-hub",
+
+  // Reads SENTRY_AUTH_TOKEN from the environment automatically. When this
+  // var is set (locally in .env, and on Hostinger's real .env), the build
+  // uploads source maps to Sentry so stack traces map back to real,
+  // unminified source lines instead of compiled/minified code. When it's
+  // NOT set (e.g. this sandbox has none), the plugin just skips the upload
+  // step and the build still succeeds — error reporting itself still works
+  // either way, only the readability of stack traces depends on this.
+  authToken: process.env.SENTRY_AUTH_TOKEN,
 
   // Keep the automatic /monitoring tunnel route off for now — not needed
   // for basic error reporting, and avoids adding an extra API route.
