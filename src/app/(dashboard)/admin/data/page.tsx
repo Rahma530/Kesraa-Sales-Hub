@@ -34,7 +34,7 @@ export default async function AdminDataPage() {
             <h1 className="text-2xl font-bold text-white mb-2">Data</h1>
             <p className="text-slate-400 text-sm">
               Raw, self-collected contacts the Tele-Sales team has gathered. Upload a workbook with one sheet
-              per employee (sheet name must match the employee's name exactly) to import in bulk.
+              per employee (sheet name must match the employee&apos;s name exactly) to import in bulk.
             </p>
           </div>
           <DataUploadButton />

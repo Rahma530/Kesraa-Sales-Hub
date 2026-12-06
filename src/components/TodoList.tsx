@@ -58,7 +58,7 @@ export default function TodoList({ leads, isSalesView = false }: { leads: any[],
           <CheckCircle2 size={28} className="text-emerald-400" />
           <div>
             <h3 className="text-emerald-400 font-bold text-lg">No overdue or scheduled tasks for today!</h3>
-            <p className="text-emerald-500/70 text-sm">You're on top of all your tasks. Great work!</p>
+            <p className="text-emerald-500/70 text-sm">You&apos;re on top of all your tasks. Great work!</p>
           </div>
         </div>
       </div>
@@ -75,7 +75,7 @@ export default function TodoList({ leads, isSalesView = false }: { leads: any[],
         <div className="flex items-center gap-3">
           <span className="bg-accent/20 text-accent-soft p-2.5 rounded-xl"><ClipboardList size={20} /></span>
           <div>
-            <h3 className="text-xl font-bold text-white">Today's Tasks & Follow-ups</h3>
+            <h3 className="text-xl font-bold text-white">Today&apos;s Tasks & Follow-ups</h3>
             <p className="text-slate-400 text-sm">
               You have {tasks.length} tasks remaining
               {overdueCount > 0 && <span className="text-rose-400 font-bold"> ({overdueCount} of them overdue!)</span>}

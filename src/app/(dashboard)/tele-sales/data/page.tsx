@@ -18,7 +18,7 @@ export default async function MyDataPage() {
       <div className="glass-panel p-5">
         <h1 className="text-2xl font-bold text-white mb-2">My Data</h1>
         <p className="text-slate-400 text-sm mb-6">
-          Contacts you've collected yourself, uploaded from your sheet. Tick off what actually happened on
+          Contacts you&apos;ve collected yourself, uploaded from your sheet. Tick off what actually happened on
           each call.
         </p>
         <TeleSalesDataTable initialRows={rows as any} />

@@ -77,7 +77,7 @@ export default function AdsLeadsClient({ initialConfig }: { initialConfig: Confi
         </h2>
         <p className="text-slate-400 text-sm mb-6">
           Paste the link of the Ads leads sheet here. It can be changed at any time — just make sure the
-          sheet is shared (Viewer) with the service account's email first. New leads pulled in are
+          sheet is shared (Viewer) with the service account&apos;s email first. New leads pulled in are
           distributed automatically and equally across the active Tele-Sales team, exactly like an Excel
           upload.
         </p>
