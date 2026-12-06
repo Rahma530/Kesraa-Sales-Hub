@@ -1,10 +1,56 @@
 import { PrismaClient } from "@prisma/client";
+import { pingUser } from "@/lib/notification-events";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+type ExtendedPrismaClient = ReturnType<typeof createPrismaClient>;
+
+const globalForPrisma = globalThis as unknown as { prisma?: ExtendedPrismaClient };
 
 function createPrismaClient() {
-  return new PrismaClient({
+  const client = new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+  });
+
+  // Single choke point for "a notification was written, push a real-time
+  // ping" — instead of hand-adding that call at every one of the ~10
+  // existing prisma.notification.create()/createMany() call sites spread
+  // across the app (and every future one someone adds). This only fires
+  // after the write actually happens (`await query(args)` has resolved),
+  // never before, so a ping is only ever sent for data that's really in
+  // the database — see src/lib/notification-events.ts for why a ping
+  // carries no payload, which is what keeps this safe even for the rare
+  // case this create was one statement inside a larger $transaction([...])
+  // array that could still fail on a *later* statement.
+  return client.$extends({
+    query: {
+      notification: {
+        // Typed loosely (any) rather than relying on inference here: this
+        // sandbox's Prisma client is a stub (see src/lib/prisma.ts's other
+        // comment on why — binaries.prisma.sh is blocked in this dev
+        // environment) and doesn't carry the same generated $extends
+        // overloads the real client does, so letting TS infer these from
+        // whichever client happens to be present isn't reliable either way.
+        async create({ args, query }: any) {
+          const result = await query(args);
+          pingUser(result.userId);
+          return result;
+        },
+        async createMany({ args, query }: any) {
+          const result = await query(args);
+          // createMany only returns a row count, not the created rows, so
+          // userId has to come from the input instead of the result (unlike
+          // create() above). Cast past the generated Checked/Unchecked
+          // input-type union — every real call site in this app passes
+          // userId directly (not a nested `user: { connect }`), so this
+          // matches what's actually on args.data at runtime either way.
+          const rows = (Array.isArray(args.data) ? args.data : [args.data]) as Array<{
+            userId?: string;
+          }>;
+          const userIds = new Set(rows.map((r) => r.userId).filter(Boolean));
+          for (const userId of userIds) pingUser(userId as string);
+          return result;
+        },
+      },
+    },
   });
 }
 

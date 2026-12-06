@@ -42,13 +42,33 @@ export default function NotificationBell() {
   useEffect(() => {
     fetchNotifications(); // once, so the dropdown has content if opened immediately
     checkUnreadCount();
+    // The 10s poll stays as-is — it's already cheap (a single indexed
+    // COUNT), and it's what keeps this working unchanged if the stream
+    // below ever can't connect or drops (a proxy timing out an idle
+    // connection, a network blip, the server restarting). The stream is
+    // purely additive: it just means most updates arrive in under a
+    // second instead of waiting for the next poll tick.
     const interval = setInterval(checkUnreadCount, 10000);
     const handleRefresh = () => fetchNotifications();
     window.addEventListener("refreshNotifications", handleRefresh);
 
+    // Real-time push: a content-free "something changed" ping is all this
+    // ever sends (see src/app/api/notifications/stream/route.ts) — on
+    // receiving one we just run the exact same checkUnreadCount() the poll
+    // already uses, so there's no separate/duplicate code path to keep in
+    // sync, and nothing to show that isn't genuinely in the database.
+    const stream = new EventSource("/api/notifications/stream");
+    stream.onmessage = () => checkUnreadCount();
+    // onerror fires on a dropped connection too (not just a hard failure);
+    // EventSource retries on its own, so there's nothing to do here beyond
+    // not letting an unhandled-looking error confuse debugging — the 10s
+    // poll above keeps the feature working regardless.
+    stream.onerror = () => {};
+
     return () => {
       clearInterval(interval);
       window.removeEventListener("refreshNotifications", handleRefresh);
+      stream.close();
     };
   }, []);
 
