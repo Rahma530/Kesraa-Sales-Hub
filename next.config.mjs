@@ -1,3 +1,5 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Produces a trimmed, self-contained build in .next/standalone that only
@@ -33,4 +35,30 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  // Suppresses the wrapper's own build-time logging — keeps Hostinger
+  // build output readable, matching this file's existing eslint/typescript
+  // ignoreBuildErrors choices above (already type-checked/linted locally).
+  silent: true,
+
+  // Identifies which Sentry org/project to upload source maps to. These two
+  // are not secret (they're just slugs, visible in the Sentry project URL),
+  // so they're safe to commit directly rather than needing their own env
+  // vars. The actual secret is SENTRY_AUTH_TOKEN below, read from the
+  // environment (never committed).
+  org: "kesra",
+  project: "kesraa-sales-hub",
+
+  // Reads SENTRY_AUTH_TOKEN from the environment automatically. When this
+  // var is set (locally in .env, and on Hostinger's real .env), the build
+  // uploads source maps to Sentry so stack traces map back to real,
+  // unminified source lines instead of compiled/minified code. When it's
+  // NOT set (e.g. this sandbox has none), the plugin just skips the upload
+  // step and the build still succeeds — error reporting itself still works
+  // either way, only the readability of stack traces depends on this.
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+
+  // Keep the automatic /monitoring tunnel route off for now — not needed
+  // for basic error reporting, and avoids adding an extra API route.
+  tunnelRoute: undefined,
+});
