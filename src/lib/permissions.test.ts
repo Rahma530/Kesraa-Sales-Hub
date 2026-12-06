@@ -35,6 +35,14 @@ describe("permissions — can()", () => {
     expect(can(Role.SALES, "HOLD_MEETING")).toBe(true);
   });
 
+  it("MANAGE_MARKETING_PERFORMANCE is limited to admin and the two head roles", () => {
+    expect(can(Role.ADMIN, "MANAGE_MARKETING_PERFORMANCE")).toBe(true);
+    expect(can(Role.HEAD_OF_SALES, "MANAGE_MARKETING_PERFORMANCE")).toBe(true);
+    expect(can(Role.HEAD_OF_TELE_SALES, "MANAGE_MARKETING_PERFORMANCE")).toBe(true);
+    expect(can(Role.TELE_SALES, "MANAGE_MARKETING_PERFORMANCE")).toBe(false);
+    expect(can(Role.SALES, "MANAGE_MARKETING_PERFORMANCE")).toBe(false);
+  });
+
   it("MANAGE_USERS is admin-only", () => {
     for (const role of Object.values(Role)) {
       expect(can(role, "MANAGE_USERS")).toBe(role === Role.ADMIN);

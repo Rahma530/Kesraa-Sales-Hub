@@ -77,6 +77,12 @@ model User {
   teleSalesData         TeleSalesData[]
   teleSalesDataUploaded TeleSalesData[] @relation("TeleSalesDataCreatedBy")
 
+  // Marketing/revenue performance dashboard (ad spend, ROAS, payments) —
+  // separate from the Lead pipeline itself, see MarketingPayment below.
+  marketingPaymentsAsSalesRep MarketingPayment[] @relation("MarketingPaymentSalesRep")
+  marketingPaymentsAsTeleRep  MarketingPayment[] @relation("MarketingPaymentTeleRep")
+  marketingPaymentsLogged     MarketingPayment[] @relation("MarketingPaymentCreatedBy")
+
   @@index([role])
 }
 
@@ -129,6 +135,9 @@ model Lead {
   followUps  FollowUp[]
   meetings   Meeting[]
   activities Activity[]
+  // Optional — a logged payment may instead carry a free-text client name
+  // when the payer isn't an existing Lead record (see MarketingPayment).
+  marketingPayments MarketingPayment[]
 
   @@index([assignedToId])
   @@index([status])
@@ -313,6 +322,88 @@ model Notification {
 
   @@index([userId, isRead])
   @@index([type, link])
+}
+
+// ============================================================
+// Marketing Performance Dashboard — ad spend, revenue, ROAS tracking.
+//
+// Deliberately a separate concern from the Lead pipeline above: these
+// numbers are entered by management (ADMIN/HEAD_OF_SALES/
+// HEAD_OF_TELE_SALES — see MANAGE_MARKETING_PERFORMANCE in
+// src/lib/permissions.ts) once per month per data entry, not derived
+// automatically from Lead/Meeting activity, because ad spend itself has
+// no equivalent elsewhere in this schema.
+// ============================================================
+
+// One row per monthly "cycle" — manually entered pipeline-stage counts
+// plus ad spend. Revenue/client counts are *also* accumulated from
+// MarketingPayment rows at query time (see src/lib/marketing-performance.ts
+// — this mirrors the original spec's "effective totals" design, so only
+// enter revenue here that ISN'T already going to be logged as a payment).
+model MarketingCycle {
+  id    String @id @default(cuid())
+  month String @unique // "YYYY-MM" — the cycle's own definition of a
+  // "month" runs the 24th to the 23rd, not the calendar month (see
+  // cycleMonthForDate in src/lib/marketing-performance.ts)
+
+  adSpend           Float? // صرف الإعلانات
+  leadsCount        Int? // عدد الليدز
+  meetingsScheduled Int? // اجتماعات متحددة
+  meetingsDone      Int? // اجتماعات اتعملت
+  leadsClients      Int? // عملاء الليدز (manually entered baseline)
+  leadsRevenue      Float? // مبلغ الليدز (manually entered baseline)
+  dataContacts      Int? // تواصل داتا
+  dataMeetings      Int? // اجتماعات الداتا
+  dataClients       Int? // عملاء الداتا (manually entered baseline)
+  dataRevenue       Float? // مبلغ الداتا (manually entered baseline)
+  otherRevenue      Float? // مبالغ أخرى / ريكومنديشن
+  renewals          Float? // مبلغ التجديدات
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([month])
+}
+
+// One row per logged payment. `lead` is optional by design — pick a real
+// Lead when the payer already exists in the pipeline (keeps data
+// consistent, no duplicate/mismatched names), or leave it unset and fill
+// `clientName` as free text for a payer who doesn't exist as a Lead here.
+model MarketingPayment {
+  id    String   @id @default(cuid())
+  date  DateTime
+  // Which MarketingCycle this counts toward — the 24th-to-23rd "cycle"
+  // the payment date falls into, computed once at write time so every
+  // later read is a plain indexed lookup instead of recomputing per row.
+  month String
+
+  leadId     String?
+  lead       Lead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  clientName String? // manual fallback — set when leadId is null
+
+  amount Float
+
+  salesRepId String?
+  salesRep   User?   @relation("MarketingPaymentSalesRep", fields: [salesRepId], references: [id], onDelete: SetNull)
+  teleRepId  String?
+  teleRep    User?   @relation("MarketingPaymentTeleRep", fields: [teleRepId], references: [id], onDelete: SetNull)
+
+  source      String // "LEADS" | "DATA" | "OTHER"
+  paymentType String // "FULL" | "FIRST" | "SECOND" | "THIRD"
+  // Whether this payment represents a brand-new client (vs. a later
+  // installment on one already counted) — mirrors the original spec's
+  // "nw" flag, used so a client isn't double-counted across installments.
+  isNewClient Boolean @default(false)
+
+  createdById String
+  createdBy   User   @relation("MarketingPaymentCreatedBy", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([month])
+  @@index([leadId])
+  @@index([salesRepId])
+  @@index([teleRepId])
 }
 
 // Single-row-per-key table used to throttle expensive background checks
