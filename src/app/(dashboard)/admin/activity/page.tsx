@@ -29,11 +29,12 @@ function formatDateTime(date: Date) {
   });
 }
 
-export default async function ActivityLogPage({
-  searchParams,
-}: {
-  searchParams: { type?: string };
-}) {
+export default async function ActivityLogPage(
+  props: {
+    searchParams: Promise<{ type?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
   if (!can(session.user.role, "VIEW_FULL_ACTIVITY_LOG")) redirect("/unauthorized");

@@ -18,7 +18,8 @@ const bodySchema = z.object({
 // Calendar API, invites the Fireflies recording bot to it, and saves the
 // link on the Meeting record. This replaces the old fake "invite-ai"
 // endpoint, which wrote fabricated transcripts with no real meeting at all.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "HOLD_MEETING")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });

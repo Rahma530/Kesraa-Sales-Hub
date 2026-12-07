@@ -5,7 +5,8 @@ import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 // DELETE /api/admin/marketing/payments/[id]
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "MANAGE_MARKETING_PERFORMANCE")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });

@@ -19,7 +19,8 @@ const updateSchema = z.object({
 });
 
 // PATCH /api/users/[id] — update a user's data / deactivate / change role / reset password
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });
@@ -111,7 +112,8 @@ async function applyUpdate(userId: string, data: z.infer<typeof updateSchema>) {
 }
 
 // DELETE /api/users/[id]
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "MANAGE_USERS")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });

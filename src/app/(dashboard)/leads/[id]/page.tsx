@@ -9,7 +9,8 @@ import LeadDetailClient from "@/app/(dashboard)/leads/[id]/LeadDetailClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadDashboardPage({ params }: { params: { id: string } }) {
+export default async function LeadDashboardPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 

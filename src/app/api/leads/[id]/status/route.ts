@@ -12,7 +12,8 @@ const schema = z.object({
   tier: z.nativeEnum(LeadTier).optional(),
 });
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "UPDATE_LEAD_STATUS")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });

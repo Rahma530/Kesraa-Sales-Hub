@@ -18,7 +18,8 @@ const updateSchema = z.object({
 });
 
 // POST — Tele-Sales schedules a meeting after the lead shows interest
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "SCHEDULE_MEETING")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });
@@ -65,7 +66,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 }
 
 // PATCH — Sales records the meeting result after it takes place
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "RECORD_MEETING_RESULT")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });

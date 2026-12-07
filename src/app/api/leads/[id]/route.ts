@@ -19,7 +19,8 @@ const updateSchema = z.object({
 });
 
 // PATCH /api/leads/[id] — edit the lead's basic details (not status/tier, that's in /status)
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "EDIT_LEAD_DETAILS")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });
@@ -79,7 +80,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 // DELETE /api/leads/[id] — permanent delete (Admin only) — cascades to follow-ups, meetings and activities
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "DELETE_LEAD")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });
