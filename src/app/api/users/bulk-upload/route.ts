@@ -69,8 +69,8 @@ export async function POST(req: NextRequest) {
   const invalidRows: { row: number; error: string }[] = [];
 
   parsed.data.forEach((row, i) => {
-    let mappedRole = typeof row.role === "string" ? row.role.trim() : row.role;
-    const normalizedRole = typeof mappedRole === "string" ? mappedRole.toLowerCase() : mappedRole;
+    let mappedRole: string | undefined = typeof row.role === "string" ? row.role.trim() : undefined;
+    const normalizedRole = mappedRole?.toLowerCase() ?? "";
     if (["ادمن", "أدمن", "مدير النظام", "مدير", "admin"].includes(normalizedRole)) {
       mappedRole = "ADMIN";
     } else if (["رئيس المبيعات", "رئيس مبيعات", "هيد سيلز", "head of sales", "head_of_sales"].includes(normalizedRole)) {
