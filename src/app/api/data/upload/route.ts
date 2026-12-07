@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const buffer = Buffer.from(await file.arrayBuffer());
   let parsed;
   try {
-    parsed = parseTeleSalesDataWorkbook(buffer);
+    parsed = await parseTeleSalesDataWorkbook(buffer);
   } catch {
     return NextResponse.json({ error: "Couldn't read this file — make sure it's a valid Excel workbook." }, { status: 400 });
   }
