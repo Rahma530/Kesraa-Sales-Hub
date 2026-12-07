@@ -1,5 +1,5 @@
 import { Role } from "../src/lib/enums";
-import { PrismaClient, } from "@prisma/client";
+import { PrismaClient, User } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -32,7 +32,7 @@ async function main() {
   });
 
   const teleSalesNames = ["أحمد", "سارة", "محمد", "منة", "يوسف"];
-  const teleSalesUsers: any[] = [];
+  const teleSalesUsers: User[] = [];
   for (let i = 0; i < teleSalesNames.length; i++) {
     const u = await prisma.user.upsert({
       where: { username: `tele${i + 1}` },

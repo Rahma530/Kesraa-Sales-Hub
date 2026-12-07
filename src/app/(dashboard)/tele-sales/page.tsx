@@ -9,6 +9,7 @@ import { User, Pin, Clock, CheckCircle2 } from "lucide-react";
 
 import TeleSalesClient from "./TeleSalesClient";
 import FollowUpReminderChecker from "@/components/FollowUpReminderChecker";
+import { serializeLeads } from "@/lib/serialize-lead";
 
 export default async function TeleSalesDashboard() {
   const session = await getServerSession(authOptions);
@@ -78,7 +79,7 @@ export default async function TeleSalesDashboard() {
       </div>
 
       <div className="glass-panel p-5">
-        <TeleSalesClient leads={myLeads as any} salesTeam={salesTeam} />
+        <TeleSalesClient leads={serializeLeads(myLeads)} salesTeam={salesTeam} />
       </div>
     </DashboardShell>
   );

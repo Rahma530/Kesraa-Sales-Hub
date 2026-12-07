@@ -5,15 +5,48 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { CheckCircle2, Eye, Handshake, Phone, AlertTriangle, User } from "lucide-react";
 
-export default function AdminTodoList({ followUps, meetings }: { followUps: any[], meetings: any[] }) {
+interface LeadRef {
+  id: string;
+  name: string;
+  phone: string;
+  assignedTo: { name: string } | null;
+}
+
+export interface AdminFollowUpRow {
+  id: string;
+  scheduledDate: Date | string;
+  notes: string | null;
+  lead: LeadRef;
+}
+
+export interface AdminMeetingRow {
+  id: string;
+  scheduledAt: Date | string;
+  notes: string | null;
+  lead: LeadRef;
+}
+
+interface Task {
+  id: string;
+  leadId: string;
+  leadName: string;
+  leadPhone: string;
+  assignedTo: string;
+  type: "FOLLOWUP" | "MEETING";
+  date: Date;
+  notes: string | null;
+  isOverdue: boolean;
+}
+
+export default function AdminTodoList({ followUps, meetings }: { followUps: AdminFollowUpRow[], meetings: AdminMeetingRow[] }) {
   const [filterEmployee, setFilterEmployee] = useState<string>("ALL");
 
   const tasks = useMemo(() => {
     const now = new Date();
-    
-    const allTasks: any[] = [];
 
-    followUps.forEach((f: any) => {
+    const allTasks: Task[] = [];
+
+    followUps.forEach((f) => {
       const d = new Date(f.scheduledDate);
       allTasks.push({
         id: `f-${f.id}`,
@@ -28,7 +61,7 @@ export default function AdminTodoList({ followUps, meetings }: { followUps: any[
       });
     });
 
-    meetings.forEach((m: any) => {
+    meetings.forEach((m) => {
       const d = new Date(m.scheduledAt);
       allTasks.push({
         id: `m-${m.id}`,

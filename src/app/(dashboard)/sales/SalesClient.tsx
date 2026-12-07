@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import LeadTable from "@/components/LeadTable";
+import LeadTable, { type LeadRow } from "@/components/LeadTable";
 import TodoList from "@/components/TodoList";
 import LeadUploadForm from "@/components/LeadUploadForm";
 import { playNotificationSound } from "@/lib/audio";
 
-export default function SalesClient({ leads }: { leads: any[] }) {
-  const [activeTab, setActiveTab] = useState<"all" | "new" | "meetings_today" | "no_answer" | "followup" | "won" | "lost">("all");
+type SalesTab = "all" | "new" | "meetings_today" | "no_answer" | "followup" | "won" | "lost";
+
+export default function SalesClient({ leads }: { leads: LeadRow[] }) {
+  const [activeTab, setActiveTab] = useState<SalesTab>("all");
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -16,7 +18,7 @@ export default function SalesClient({ leads }: { leads: any[] }) {
 
   // Filter for Today's Meetings
   const todaysMeetings = leads.filter(l =>
-    l.meetings?.some((m: any) =>
+    l.meetings?.some((m) =>
       m.status === "SCHEDULED" &&
       new Date(m.scheduledAt) >= today &&
       new Date(m.scheduledAt) < tomorrow
@@ -44,7 +46,7 @@ export default function SalesClient({ leads }: { leads: any[] }) {
     const interval = setInterval(() => {
       const now = new Date();
       leads.forEach(lead => {
-        lead.meetings?.forEach((m: any) => {
+        lead.meetings?.forEach((m) => {
           if (m.status === "SCHEDULED" && !notifiedMeetings.has(m.id)) {
             const meetingTime = new Date(m.scheduledAt);
             const diffMs = meetingTime.getTime() - now.getTime();
@@ -84,7 +86,7 @@ export default function SalesClient({ leads }: { leads: any[] }) {
       <TodoList leads={leads} isSalesView={true} />
 
       <div className="mb-6 flex space-x-2 space-x-reverse overflow-x-auto border-b border-white/10 pb-2">
-        {[
+        {([
           { key: "all",           label: `All (${leads.length})`,                   color: "accent" },
           { key: "new",           label: `New (${newLeads.length})`,              color: "blue" },
           { key: "meetings_today",label: `Today's Meetings (${todaysMeetings.length})`, color: "accent" },
@@ -92,7 +94,7 @@ export default function SalesClient({ leads }: { leads: any[] }) {
           { key: "followup",      label: `Needs Follow-up (${followupLeads.length})`, color: "purple" },
           { key: "won",           label: `Won (${wonLeads.length})`,              color: "won" },
           { key: "lost",          label: `Lost (${lostLeads.length})`,             color: "lost" },
-        ].map(tab => (
+        ] satisfies { key: SalesTab; label: string; color: string }[]).map(tab => (
           <button
             key={tab.key}
             className={`shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
@@ -100,7 +102,7 @@ export default function SalesClient({ leads }: { leads: any[] }) {
                 ? "bg-accent/20 text-accent-soft border border-accent/30"
                 : "text-slate-400 hover:bg-white/5 hover:text-white"
             }`}
-            onClick={() => setActiveTab(tab.key as any)}
+            onClick={() => setActiveTab(tab.key)}
           >
             {tab.label}
           </button>

@@ -98,7 +98,7 @@ export default function TeleSalesDataTable({
                 <input
                   type="date"
                   value={toDateInputValue(row.followUpDate)}
-                  onChange={(e) => patch(row.id, { followUpDate: e.target.value || null } as any)}
+                  onChange={(e) => patch(row.id, { followUpDate: e.target.value || null })}
                   className="rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-xs text-white"
                 />
               </td>
@@ -107,7 +107,7 @@ export default function TeleSalesDataTable({
                   type="text"
                   defaultValue={row.comment ?? ""}
                   onBlur={(e) => {
-                    if (e.target.value !== (row.comment ?? "")) patch(row.id, { comment: e.target.value || null } as any);
+                    if (e.target.value !== (row.comment ?? "")) patch(row.id, { comment: e.target.value || null });
                   }}
                   className="w-40 rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-xs text-white"
                 />
@@ -117,7 +117,7 @@ export default function TeleSalesDataTable({
                   type="text"
                   defaultValue={row.comment2 ?? ""}
                   onBlur={(e) => {
-                    if (e.target.value !== (row.comment2 ?? "")) patch(row.id, { comment2: e.target.value || null } as any);
+                    if (e.target.value !== (row.comment2 ?? "")) patch(row.id, { comment2: e.target.value || null });
                   }}
                   className="w-40 rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-xs text-white"
                 />

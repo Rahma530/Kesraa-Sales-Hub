@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
-
+import { Prisma } from "@prisma/client";
 
 // GET /api/activity — full activity log, with optional filtering by type or lead search
 export async function GET(req: NextRequest) {
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const q = searchParams.get("q")?.trim() ?? undefined;
   const take = Math.min(Number(searchParams.get("take") ?? 100), 300);
 
-  const where: any = {};
+  const where: Prisma.ActivityWhereInput = {};
   if (type) where.type = type;
   if (q) {
     where.lead = {

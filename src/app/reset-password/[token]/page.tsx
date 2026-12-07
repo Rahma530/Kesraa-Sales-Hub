@@ -2,6 +2,7 @@
 
 import { useState, use } from "react";
 import { useRouter } from "next/navigation";
+import { getErrorMessage } from "@/lib/errors";
 
 export default function ResetPasswordPage(
   props: {
@@ -40,8 +41,8 @@ export default function ResetPasswordPage(
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "An error occurred");
       setSuccess(data.username ?? null);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(getErrorMessage(e));
     } finally {
       setLoading(false);
     }

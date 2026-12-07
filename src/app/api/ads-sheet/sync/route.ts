@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { fetchSheetRows, mapSheetRowsToLeads } from "@/lib/google-sheets";
 import { LeadSource } from "@/lib/enums";
 import { distributeLeads } from "@/lib/lead-distribution";
+import { getErrorMessage } from "@/lib/errors";
 
 export async function POST() {
   const session = await getServerSession(authOptions);
@@ -21,8 +22,8 @@ export async function POST() {
   let rows: string[][];
   try {
     rows = await fetchSheetRows(config.sheetUrl);
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 400 });
+  } catch (e) {
+    return NextResponse.json({ error: getErrorMessage(e) }, { status: 400 });
   }
 
   const candidates = mapSheetRowsToLeads(rows);
@@ -35,8 +36,8 @@ export async function POST() {
       // في النظام تلقائيًا، من غير أي اعتماد على أعمدة تانية في الشيت
       // (الشيت نفسه مش بيتسجل فيه حاجة من النظام).
       result = await distributeLeads(candidates, session.user.id, LeadSource.ADS_SHEET);
-    } catch (e: any) {
-      return NextResponse.json({ error: e.message }, { status: 400 });
+    } catch (e) {
+      return NextResponse.json({ error: getErrorMessage(e) }, { status: 400 });
     }
   }
 

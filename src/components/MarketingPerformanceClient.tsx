@@ -511,9 +511,11 @@ function LeadPicker({
     }
     const res = await fetch(`/api/leads?q=${encodeURIComponent(q)}&pageSize=8`);
     if (res.ok) {
-      const data = await res.json();
+      const data: {
+        leads: { id: string; name: string; phone: string; assignedTo: { id: string; role: string } | null }[];
+      } = await res.json();
       setResults(
-        data.leads.map((l: any) => ({
+        data.leads.map((l) => ({
           id: l.id,
           name: l.name,
           phone: l.phone,

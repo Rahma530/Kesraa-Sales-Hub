@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { buildLeadScopeWhere, applyDateFilter } from "@/lib/lead-scope";
 
 const STATUS_VALUES = [
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
   const dateFrom = searchParams.get("dateFrom") ?? undefined;
   const dateTo = searchParams.get("dateTo") ?? undefined;
 
-  const andConditions: any[] = [buildLeadScopeWhere(session.user)];
+  const andConditions: Prisma.LeadWhereInput[] = [buildLeadScopeWhere(session.user)];
   if (assignedToId === "UNASSIGNED") andConditions.push({ assignedToId: null });
   else if (assignedToId) andConditions.push({ assignedToId });
   if (q) {
@@ -47,7 +48,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  let baseWhere: any = { AND: andConditions };
+  let baseWhere: Prisma.LeadWhereInput = { AND: andConditions };
   baseWhere = applyDateFilter(baseWhere, { preset: datePreset, from: dateFrom, to: dateTo });
 
   const [total, groups] = await Promise.all([

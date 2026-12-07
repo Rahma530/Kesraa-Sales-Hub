@@ -21,7 +21,7 @@ export default async function MyDataPage() {
           Contacts you&apos;ve collected yourself, uploaded from your sheet. Tick off what actually happened on
           each call.
         </p>
-        <TeleSalesDataTable initialRows={rows as any} />
+        <TeleSalesDataTable initialRows={rows} />
       </div>
     </DashboardShell>
   );

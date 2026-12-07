@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import * as XLSX from "xlsx";
 import { Users, X } from "lucide-react";
 import DataUploadButton from "@/components/DataUploadButton";
+import { getErrorMessage } from "@/lib/errors";
 
 export default function LeadUploadForm({ canUploadData = false }: { canUploadData?: boolean }) {
   const router = useRouter();
@@ -55,8 +56,8 @@ export default function LeadUploadForm({ canUploadData = false }: { canUploadDat
         }`
       );
       router.refresh();
-    } catch (e: any) {
-      setResult(`Error: ${e.message}`);
+    } catch (e) {
+      setResult(`Error: ${getErrorMessage(e)}`);
     } finally {
       setBusy(false);
     }
@@ -76,8 +77,8 @@ export default function LeadUploadForm({ canUploadData = false }: { canUploadDat
       setManual({ name: "", phone: "", company: "", need: "" });
       setShowAddModal(false);
       router.refresh();
-    } catch (e: any) {
-      setResult(`Error: ${e.message}`);
+    } catch (e) {
+      setResult(`Error: ${getErrorMessage(e)}`);
     } finally {
       setBusy(false);
     }

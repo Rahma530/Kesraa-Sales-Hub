@@ -1,0 +1,44 @@
+// Server Components fetch Leads (and their meetings/followUps/activities)
+// straight from Prisma, where date fields are real `Date` objects — but
+// LeadTable's `LeadRow` (and its nested Follow-up/Meeting/Activity row
+// types) are typed with plain ISO `string` dates, matching how every
+// existing page actually used them (formatDateTime(iso: string) etc.).
+// This is the one place that bridges the two, instead of every page that
+// fetches leads reaching for an `as any` cast to paper over the mismatch.
+import type { LeadRow, FollowUpRow, MeetingRow, ActivityRow } from "@/components/LeadTable";
+
+type DateLike = Date | string;
+
+function toIso(d: DateLike): string {
+  return d instanceof Date ? d.toISOString() : d;
+}
+
+type RawFollowUp = Omit<FollowUpRow, "scheduledDate"> & { scheduledDate: DateLike };
+type RawMeeting = Omit<MeetingRow, "scheduledAt"> & { scheduledAt: DateLike };
+type RawActivity = Omit<ActivityRow, "createdAt"> & { createdAt: DateLike };
+
+// What a Prisma `prisma.lead.findMany({ include: {...} })` result looks
+// like, structurally: every LeadRow field, but with the date-bearing ones
+// (top-level and on each relation) still possibly a real Date.
+export type RawLead = Omit<LeadRow, "createdAt" | "updatedAt" | "followUps" | "meetings" | "activities"> & {
+  createdAt: DateLike;
+  updatedAt: DateLike;
+  followUps?: RawFollowUp[];
+  meetings?: RawMeeting[];
+  activities?: RawActivity[];
+};
+
+export function serializeLead(lead: RawLead): LeadRow {
+  return {
+    ...lead,
+    createdAt: toIso(lead.createdAt),
+    updatedAt: toIso(lead.updatedAt),
+    followUps: lead.followUps?.map((f) => ({ ...f, scheduledDate: toIso(f.scheduledDate) })),
+    meetings: lead.meetings?.map((m) => ({ ...m, scheduledAt: toIso(m.scheduledAt) })),
+    activities: lead.activities?.map((a) => ({ ...a, createdAt: toIso(a.createdAt) })),
+  };
+}
+
+export function serializeLeads(leads: RawLead[]): LeadRow[] {
+  return leads.map(serializeLead);
+}

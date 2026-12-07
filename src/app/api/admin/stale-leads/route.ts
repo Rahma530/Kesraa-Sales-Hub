@@ -45,7 +45,7 @@ type NotificationRow = {
 async function createManyChunked(rows: NotificationRow[]) {
   for (let i = 0; i < rows.length; i += CREATE_CHUNK_SIZE) {
     const chunk = rows.slice(i, i + CREATE_CHUNK_SIZE);
-    await (prisma as any).notification.createMany({ data: chunk });
+    await prisma.notification.createMany({ data: chunk });
   }
 }
 
@@ -55,11 +55,11 @@ async function createManyChunked(rows: NotificationRow[]) {
 // findFirst per candidate.
 async function filterUnnotifiedLinks(type: string, links: string[]): Promise<Set<string>> {
   if (links.length === 0) return new Set();
-  const existing = await (prisma as any).notification.findMany({
+  const existing = await prisma.notification.findMany({
     where: { type, link: { in: links } },
     select: { link: true },
   });
-  const alreadyNotified = new Set(existing.map((e: { link: string | null }) => e.link));
+  const alreadyNotified = new Set(existing.map((e) => e.link));
   return new Set(links.filter((l) => !alreadyNotified.has(l)));
 }
 
@@ -73,7 +73,7 @@ export async function POST() {
     }
 
     // ---- Throttle: skip the heavy work entirely if we ran recently ----
-    const state = await (prisma as any).systemCheckState.findUnique({ where: { key: THROTTLE_KEY } });
+    const state = await prisma.systemCheckState.findUnique({ where: { key: THROTTLE_KEY } });
     const now = new Date();
     if (state && now.getTime() - new Date(state.lastRunAt).getTime() < THROTTLE_MS) {
       return NextResponse.json({
@@ -83,7 +83,7 @@ export async function POST() {
     }
     // Claim this run immediately (upsert) so overlapping requests (e.g. two
     // tabs loading at once) don't both slip past the check above.
-    await (prisma as any).systemCheckState.upsert({
+    await prisma.systemCheckState.upsert({
       where: { key: THROTTLE_KEY },
       create: { key: THROTTLE_KEY, lastRunAt: now },
       update: { lastRunAt: now },
@@ -102,7 +102,7 @@ export async function POST() {
     // ========== 1. Leads transferred with no action (24+ hours) ==========
     const staleThreshold = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-    const staleLeads = await (prisma as any).lead.findMany({
+    const staleLeads = await prisma.lead.findMany({
       where: {
         currentStage: "SALES",
         salesStatus: "NEW",
@@ -115,7 +115,7 @@ export async function POST() {
 
     {
       const links = staleLeads.map(
-        (lead: any) => `/admin/customers?search=${encodeURIComponent(lead.name)}`
+        (lead) => `/admin/customers?search=${encodeURIComponent(lead.name)}`
       );
       const unnotified = await filterUnnotifiedLinks("STALE_LEAD_ALERT", links);
       const rows: NotificationRow[] = [];
@@ -168,7 +168,7 @@ export async function POST() {
 
     {
       const links = overdueMeetings.map(
-        (m: any) => `/admin/customers?search=${encodeURIComponent(m.lead?.name || "Unknown")}`
+        (m) => `/admin/customers?search=${encodeURIComponent(m.lead?.name || "Unknown")}`
       );
       const unnotified = await filterUnnotifiedLinks("OVERDUE_MEETING_ALERT", links);
       const rows: NotificationRow[] = [];
@@ -226,7 +226,7 @@ export async function POST() {
 
     {
       const links = upcomingMeetings.map(
-        (m: any) => `/sales?search=${encodeURIComponent(m.lead?.name || "Unknown")}`
+        (m) => `/sales?search=${encodeURIComponent(m.lead?.name || "Unknown")}`
       );
       const unnotified = await filterUnnotifiedLinks("UPCOMING_MEETING_ALERT", links);
       const rows: NotificationRow[] = [];
@@ -251,7 +251,7 @@ export async function POST() {
     }
 
     // ========== 4. Leads distributed to Tele-Sales with no action (24+ hours) ==========
-    const staleTeleLeads = await (prisma as any).lead.findMany({
+    const staleTeleLeads = await prisma.lead.findMany({
       where: {
         currentStage: "TELE_SALES",
         status: "NEW", // No action taken
@@ -263,9 +263,9 @@ export async function POST() {
     });
 
     {
-      const candidates = staleTeleLeads.filter((lead: any) => !!lead.assignedToId);
+      const candidates = staleTeleLeads.filter((lead) => !!lead.assignedToId);
       const links = candidates.map(
-        (lead: any) => `/admin/customers?search=${encodeURIComponent(lead.name)}`
+        (lead) => `/admin/customers?search=${encodeURIComponent(lead.name)}`
       );
       const unnotified = await filterUnnotifiedLinks("STALE_TELE_LEAD_ALERT", links);
       const rows: NotificationRow[] = [];

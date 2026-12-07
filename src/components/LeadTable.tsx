@@ -7,6 +7,7 @@ import StatusBadge from "@/components/StatusBadge";
 import TierBadge from "@/components/TierBadge";
 import DateRangeFilter, { type DateRangeValue } from "@/components/DateRangeFilter";
 import { playNotificationSound } from "@/lib/audio";
+import { getErrorMessage } from "@/lib/errors";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -26,7 +27,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 
-type SalesOption = { id: string; name: string; lastActiveAt?: Date | string | null };
+export type SalesOption = { id: string; name: string; lastActiveAt?: Date | string | null };
 
 export interface FollowUpRow {
   id: string;
@@ -322,8 +323,8 @@ export default function LeadTable({
       setSvLeads(data.leads ?? []);
       setSvTotal(data.total ?? 0);
       setSvTotalPages(data.totalPages ?? 1);
-    } catch (e: any) {
-      showToast(e.message ?? "Failed to load leads", "error");
+    } catch (e) {
+      showToast(getErrorMessage(e, "Failed to load leads"), "error");
     } finally {
       setSvLoading(false);
     }
@@ -374,7 +375,7 @@ export default function LeadTable({
   const [showAddModal, setShowAddModal] = useState(false);
   const [newLead, setNewLead] = useState({ name: "", phone: "", company: "", need: "" });
 
-  async function call(url: string, method: string, body?: any) {
+  async function call(url: string, method: string, body?: Record<string, unknown>) {
     setBusy(true);
     try {
       const res = await fetch(url, {
@@ -393,8 +394,8 @@ export default function LeadTable({
         window.dispatchEvent(new Event("refreshNotifications"));
       }
       return data;
-    } catch (e: any) {
-      showToast(e.message, 'error');
+    } catch (e) {
+      showToast(getErrorMessage(e), 'error');
       throw e;
     } finally {
       setBusy(false);
@@ -419,8 +420,8 @@ export default function LeadTable({
       setCreateMeetingResultOpen(true);
       if (serverPaginate) refetchCurrentPage();
       else router.refresh();
-    } catch (e: any) {
-      showToast(e.message ?? "Failed to create the meeting", "error");
+    } catch (e) {
+      showToast(getErrorMessage(e, "Failed to create the meeting"), "error");
     } finally {
       setCreateMeetingLoadingFor(null);
     }
@@ -535,8 +536,8 @@ export default function LeadTable({
             : "Export started successfully!",
           truncated ? "error" : "success"
         );
-      } catch (e: any) {
-        showToast(e.message ?? "Export failed", "error");
+      } catch (e) {
+        showToast(getErrorMessage(e, "Export failed"), "error");
       } finally {
         setExporting(false);
       }
@@ -1226,14 +1227,14 @@ export function LeadActions({
   onTier: (tier: string) => void;
   onFollowUp: (payload: { scheduledDate?: string; notes?: string }) => void;
   onCompleteFollowUp: (followUpId: string, isCompleted: boolean) => void;
-  onMeeting: (payload: { scheduledAt: string; notes?: string }) => any;
+  onMeeting: (payload: { scheduledAt: string; notes?: string }) => void;
   onMeetingUpdate: (payload: {
     meetingId: string;
     status?: string;
     result?: string;
   }) => void;
-  onTransfer: (salesEmployeeId: string) => any;
-  onEditDetails: (payload: Record<string, string>) => any;
+  onTransfer: (salesEmployeeId: string) => void;
+  onEditDetails: (payload: Record<string, string>) => void;
   onDelete: () => void;
   isSalesView?: boolean;
 }) {
@@ -1293,9 +1294,9 @@ export function LeadActions({
     if (mode === "transfer" && allowTransfer) {
       fetch('/api/users/online?t=' + Date.now())
         .then(res => res.json())
-        .then(data => {
+        .then((data: { onlineUsers?: { id: string }[] }) => {
           if (data.onlineUsers) {
-            setOnlineSalesIds(data.onlineUsers.map((u: any) => u.id));
+            setOnlineSalesIds(data.onlineUsers.map((u) => u.id));
           }
         })
         .catch(() => {});

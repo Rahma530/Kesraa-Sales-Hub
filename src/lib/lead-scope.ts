@@ -1,5 +1,6 @@
 import { Role } from "@/lib/enums";
 import { isManagementRole } from "@/lib/permissions";
+import { Prisma } from "@prisma/client";
 
 type SessionUser = { id: string; role: string };
 
@@ -17,7 +18,7 @@ type SessionUser = { id: string; role: string };
  * tele-sales/page.tsx — kept here so new endpoints don't re-derive it
  * (and risk getting it wrong, as /api/leads's GET originally did).
  */
-export function buildLeadScopeWhere(user: SessionUser): any {
+export function buildLeadScopeWhere(user: SessionUser): Prisma.LeadWhereInput {
   if (isManagementRole(user.role as Role)) return {};
 
   if (user.role === Role.TELE_SALES) {
@@ -48,8 +49,8 @@ export function buildAdminFilterWhere(filter: {
   datePreset?: string | null;
   dateFrom?: string | null;
   dateTo?: string | null;
-}): any {
-  const andConditions: any[] = [];
+}): Prisma.LeadWhereInput {
+  const andConditions: Prisma.LeadWhereInput[] = [];
   if (filter.status && filter.status !== "ALL") {
     if (filter.status === "UNASSIGNED") andConditions.push({ assignedToId: null });
     else andConditions.push({ status: filter.status });
@@ -83,9 +84,9 @@ export function buildAdminFilterWhere(filter: {
  * with how NEW_LEADS/OLD_LEADS already worked.
  */
 export function applyDateFilter(
-  where: any,
+  where: Prisma.LeadWhereInput,
   opts: { preset?: string | null; from?: string | null; to?: string | null }
-) {
+): Prisma.LeadWhereInput {
   const { preset, from, to } = opts;
   if (!preset || preset === "ALL") return where;
 
@@ -119,7 +120,7 @@ export function applyDateFilter(
     return { ...where, createdAt: { gte: startOfYear } };
   }
   if (preset === "CUSTOM") {
-    const range: any = {};
+    const range: { gte?: Date; lte?: Date } = {};
     if (from) range.gte = new Date(from + "T00:00:00");
     if (to) range.lte = new Date(to + "T23:59:59.999");
     if (Object.keys(range).length === 0) return where;
@@ -129,7 +130,7 @@ export function applyDateFilter(
 }
 
 /** @deprecated use applyDateFilter — kept so nothing importing the old name breaks. */
-export function applyDatePreset(where: any, datePreset?: string | null) {
+export function applyDatePreset(where: Prisma.LeadWhereInput, datePreset?: string | null) {
   return applyDateFilter(where, { preset: datePreset });
 }
 

@@ -90,7 +90,7 @@ export async function GET(req: Request) {
           ]
         },
         orderBy: { createdAt: "desc" },
-        select: { content: true, createdAt: true, senderId: true, isRead: true }
+        select: { id: true, content: true, createdAt: true, senderId: true, isRead: true }
       });
       return {
         user: u,
@@ -103,7 +103,7 @@ export async function GET(req: Request) {
       const latestMsg = await prisma.chatMessage.findFirst({
         where: { groupId: g.id },
         orderBy: { createdAt: "desc" },
-        select: { content: true, createdAt: true, senderId: true, isRead: true }
+        select: { id: true, content: true, createdAt: true, senderId: true, isRead: true }
       });
       return {
         group: g,

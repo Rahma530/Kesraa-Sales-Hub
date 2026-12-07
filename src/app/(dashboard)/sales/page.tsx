@@ -6,6 +6,7 @@ import StatCard from "@/components/StatCard";
 import { Handshake, Calendar, Trophy, Video, CalendarCheck, FileText } from "lucide-react";
 import SalesClient from "./SalesClient";
 import FollowUpReminderChecker from "@/components/FollowUpReminderChecker";
+import { serializeLeads } from "@/lib/serialize-lead";
 
 export default async function SalesDashboard() {
   const session = await getServerSession(authOptions);
@@ -67,7 +68,7 @@ export default async function SalesDashboard() {
       </div>
 
       <div className="glass-panel p-5">
-        <SalesClient leads={myLeads as any} />
+        <SalesClient leads={serializeLeads(myLeads)} />
       </div>
     </DashboardShell>
   );

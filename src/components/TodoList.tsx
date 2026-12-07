@@ -4,6 +4,18 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { CheckCircle2, ClipboardList, Handshake, Phone, AlertTriangle } from "lucide-react";
+import type { LeadRow } from "@/components/LeadTable";
+
+interface Task {
+  id: string;
+  leadId: string;
+  leadName: string;
+  leadPhone: string;
+  type: "FOLLOWUP" | "MEETING";
+  date: Date;
+  notes: string | null;
+  isOverdue: boolean;
+}
 
 // isSalesView is accepted (and the two call sites already pass different
 // values for Sales vs Tele-Sales) but nothing in this component currently
@@ -11,16 +23,16 @@ import { CheckCircle2, ClipboardList, Handshake, Phone, AlertTriangle } from "lu
 // both roles (FollowUp/Meeting), so there's no behavioral difference
 // today. Kept as a prop, not removed, in case that was the intent for a
 // Sales-specific distinction that was never actually needed yet.
-export default function TodoList({ leads, isSalesView: _isSalesView = false }: { leads: any[], isSalesView?: boolean }) {
+export default function TodoList({ leads, isSalesView: _isSalesView = false }: { leads: LeadRow[], isSalesView?: boolean }) {
   const tasks = useMemo(() => {
     const now = new Date();
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-    
-    const allTasks: any[] = [];
+
+    const allTasks: Task[] = [];
 
     leads.forEach((lead) => {
       // Add FollowUps
-      lead.followUps?.forEach((f: any) => {
+      lead.followUps?.forEach((f) => {
         const d = new Date(f.scheduledDate);
         if (d <= endOfToday && !f.isCompleted) {
           allTasks.push({
@@ -37,7 +49,7 @@ export default function TodoList({ leads, isSalesView: _isSalesView = false }: {
       });
 
       // Add Meetings
-      lead.meetings?.forEach((m: any) => {
+      lead.meetings?.forEach((m) => {
         const d = new Date(m.scheduledAt);
         if (d <= endOfToday && m.status === "SCHEDULED") {
           allTasks.push({

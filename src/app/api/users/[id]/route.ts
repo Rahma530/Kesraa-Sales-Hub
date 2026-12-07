@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { can, teamRoleForManager } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 import bcrypt from "bcryptjs";
@@ -93,7 +94,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 }
 
 async function applyUpdate(userId: string, data: z.infer<typeof updateSchema>) {
-  const updateData: any = {};
+  const updateData: Prisma.UserUpdateInput = {};
   if (data.name !== undefined) updateData.name = data.name;
   if (data.username !== undefined) updateData.username = data.username;
   if (data.email !== undefined) updateData.email = data.email;
@@ -118,8 +119,8 @@ async function applyUpdate(userId: string, data: z.infer<typeof updateSchema>) {
     });
 
     return NextResponse.json({ success: true, user: updated });
-  } catch (e: any) {
-    if (e?.code === "P2002") {
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return NextResponse.json({ error: "This email is already in use" }, { status: 409 });
     }
     throw e;

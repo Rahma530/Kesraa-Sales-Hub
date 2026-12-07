@@ -23,18 +23,21 @@ function createPrismaClient() {
   return client.$extends({
     query: {
       notification: {
-        // Typed loosely (any) rather than relying on inference here: this
-        // sandbox's Prisma client is a stub (see src/lib/prisma.ts's other
-        // comment on why — binaries.prisma.sh is blocked in this dev
-        // environment) and doesn't carry the same generated $extends
-        // overloads the real client does, so letting TS infer these from
-        // whichever client happens to be present isn't reliable either way.
-        async create({ args, query }: any) {
+        // No explicit parameter type here on purpose: Prisma's `$extends`
+        // infers `args`/`query`'s real types contextually from the method
+        // name ("create"/"createMany") against the generated client, per
+        // Prisma's own documented pattern for typing query extensions
+        // (https://www.prisma.io/docs/orm/prisma-client/client-extensions/query#typing-queries).
+        // This sandbox's local Prisma client is a stub (binaries.prisma.sh
+        // is blocked in this dev environment — see the comment below on
+        // why), so that inference can't be verified locally, but CI
+        // regenerates a real client and checks it there.
+        async create({ args, query }) {
           const result = await query(args);
           pingUser(result.userId);
           return result;
         },
-        async createMany({ args, query }: any) {
+        async createMany({ args, query }) {
           const result = await query(args);
           // createMany only returns a row count, not the created rows, so
           // userId has to come from the input instead of the result (unlike

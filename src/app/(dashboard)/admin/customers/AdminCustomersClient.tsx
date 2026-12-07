@@ -6,6 +6,9 @@ import StatusBadge from "@/components/StatusBadge";
 import LeadTable from "@/components/LeadTable";
 import DateRangeFilter, { type DateRangeValue } from "@/components/DateRangeFilter";
 import { Search, Users, Download } from "lucide-react";
+import { getErrorMessage } from "@/lib/errors";
+
+type RawRow = Record<string, unknown>;
 
 type Employee = { id: string; name: string; role: string; lastActiveAt?: Date | null };
 type Lead = {
@@ -129,8 +132,8 @@ export default function AdminCustomersClient({
       setLdLeads(data.leads ?? []);
       setLdTotal(data.total ?? 0);
       setLdTotalPages(data.totalPages ?? 1);
-    } catch (error: any) {
-      showAlert("خطأ", "حصل خطأ أثناء تحميل الـ Leads: " + error.message, "error");
+    } catch (error) {
+      showAlert("خطأ", "حصل خطأ أثناء تحميل الـ Leads: " + getErrorMessage(error), "error");
     } finally {
       setLdLoading(false);
     }
@@ -146,7 +149,7 @@ export default function AdminCustomersClient({
   // Upload Preview State
   const [previewData, setPreviewData] = useState<{
     fileName: string;
-    rawJson: any[];
+    rawJson: RawRow[];
     allKeys: string[];
     nameKey: string;
     phoneKey: string;
@@ -177,7 +180,7 @@ export default function AdminCustomersClient({
         const sheetName = workbook.SheetNames[0];
         const sheet = workbook.Sheets[sheetName];
 
-        const rawJson: any[] = XLSX.utils.sheet_to_json(sheet);
+        const rawJson: RawRow[] = XLSX.utils.sheet_to_json(sheet);
         if (rawJson.length === 0) {
           showAlert("خطأ", "الملف فاضي أو مفيهوش بيانات.", "error");
           setIsUploading(false);
@@ -228,8 +231,8 @@ export default function AdminCustomersClient({
         setPreviewSocialKey(socialKey);
         setPreviewEmailKey(emailKey);
 
-      } catch (error: any) {
-        showAlert("خطأ", "حصل خطأ أثناء قراءة الملف: " + error.message, "error");
+      } catch (error) {
+        showAlert("خطأ", "حصل خطأ أثناء قراءة الملف: " + getErrorMessage(error), "error");
       } finally {
         setIsUploading(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
@@ -303,8 +306,8 @@ export default function AdminCustomersClient({
       }
 
       fetchLdPage();
-    } catch (error: any) {
-      showAlert("خطأ", "حصل خطأ أثناء الرفع: " + error.message, "error");
+    } catch (error) {
+      showAlert("خطأ", "حصل خطأ أثناء الرفع: " + getErrorMessage(error), "error");
     } finally {
       setIsUploading(false);
     }
@@ -343,8 +346,8 @@ export default function AdminCustomersClient({
       setSelectAllMatching(false);
       setAssignTarget("");
       fetchLdPage();
-    } catch (error: any) {
-      showAlert("خطأ", "حصل خطأ أثناء التحويل: " + error.message, "error");
+    } catch (error) {
+      showAlert("خطأ", "حصل خطأ أثناء التحويل: " + getErrorMessage(error), "error");
     } finally {
       setIsAssigning(false);
     }
@@ -371,8 +374,8 @@ export default function AdminCustomersClient({
         setSelectedLeads(new Set());
         setSelectAllMatching(false);
         fetchLdPage();
-      } catch (error: any) {
-        showAlert("خطأ", "حصل خطأ أثناء الحذف: " + error.message, "error");
+      } catch (error) {
+        showAlert("خطأ", "حصل خطأ أثناء الحذف: " + getErrorMessage(error), "error");
       } finally {
         setIsDeleting(false);
       }
@@ -871,8 +874,8 @@ export default function AdminCustomersClient({
           showAssignee
           allowTransfer
           canDelete={canDelete}
-          salesTeam={salesTeam as any}
-          employees={employees as any}
+          salesTeam={salesTeam}
+          employees={employees}
           allowExport={true}
           canHoldMeetings
         />

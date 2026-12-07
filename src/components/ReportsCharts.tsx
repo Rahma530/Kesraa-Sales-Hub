@@ -113,7 +113,9 @@ export function StatusBarChart({ data }: { data: { status: string; count: number
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
         <XAxis
           dataKey="name"
-          tick={(props: any) => <PlainAxisTick {...props} fontSize={12} />}
+          tick={(props: { x: number; y: number; payload: { value: string } }) => (
+            <PlainAxisTick {...props} fontSize={12} />
+          )}
           interval={0}
           height={40}
         />
@@ -127,7 +129,21 @@ export function StatusBarChart({ data }: { data: { status: string; count: number
   );
 }
 
-function renderPieValueLabel({ cx, cy, midAngle, innerRadius, outerRadius, value }: any) {
+function renderPieValueLabel({
+  cx,
+  cy,
+  midAngle,
+  innerRadius,
+  outerRadius,
+  value,
+}: {
+  cx: number;
+  cy: number;
+  midAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+  value: number;
+}) {
   const RADIAN = Math.PI / 180;
   const radius = innerRadius + (outerRadius - innerRadius) / 2;
   const x = cx + radius * Math.cos(-midAngle * RADIAN);
@@ -203,7 +219,9 @@ export function LeadsOverTimeChart({ data }: { data: { date: string; count: numb
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
         <XAxis
           dataKey="date"
-          tick={(props: any) => <PlainAxisTick {...props} fontSize={11} />}
+          tick={(props: { x: number; y: number; payload: { value: string } }) => (
+            <PlainAxisTick {...props} fontSize={11} />
+          )}
           interval={0}
           height={35}
         />

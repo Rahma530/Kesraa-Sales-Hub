@@ -44,7 +44,7 @@ export default async function UsersPage() {
   return (
     <DashboardShell title="Employee Management">
       <UserManagementTable
-        users={serialized as any}
+        users={serialized}
         currentUserId={session.user.id}
         managedRole={managedRole ?? null}
       />

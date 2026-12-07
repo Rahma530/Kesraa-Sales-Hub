@@ -5,6 +5,8 @@ import { useSession } from "next-auth/react";
 import { playNotificationSound } from "@/lib/audio";
 import dynamic from "next/dynamic";
 import { Users, MessageCircle, X, Check, CheckCheck } from "lucide-react";
+import type { EmojiClickData } from "emoji-picker-react";
+import { Theme as EmojiTheme } from "emoji-picker-react";
 
 const EmojiPicker = dynamic(
   () => {
@@ -26,6 +28,7 @@ export type ChatMessage = {
 };
 
 export type Conversation = {
+  id?: string;
   isGroup: boolean;
   user?: {
     id: string;
@@ -39,6 +42,7 @@ export type Conversation = {
     _count: { members: number };
   };
   latestMessage: {
+    id: string;
     content: string;
     createdAt: string;
     senderId: string;
@@ -121,17 +125,18 @@ export default function ChatBox() {
     try {
       const res = await fetch(`/api/chat?t=${new Date().getTime()}`);
       if (res.ok) {
-        const data = await res.json();
+        const data: { conversations?: Conversation[] } = await res.json();
         const convs = data.conversations || [];
-        
+
         let hasNewMessages = false;
-        convs.forEach((c: any) => {
+        convs.forEach((c) => {
           if (c.latestMessage) {
-            const lastId = prevLatestMessageIds.current[c.id || (c.user?.id) || (c.group?.id)];
+            const key = c.id || c.user?.id || c.group?.id || "";
+            const lastId = prevLatestMessageIds.current[key];
             if (lastId && lastId !== c.latestMessage.id && c.latestMessage.senderId !== session?.user?.id) {
               hasNewMessages = true;
             }
-            prevLatestMessageIds.current[c.id || (c.user?.id) || (c.group?.id)] = c.latestMessage.id;
+            prevLatestMessageIds.current[key] = c.latestMessage.id;
           }
         });
         
@@ -168,7 +173,7 @@ export default function ChatBox() {
 
     setIsLoading(true);
     try {
-      const bodyData: any = { content: contentToSend };
+      const bodyData: { content: string; groupId?: string; receiverId?: string } = { content: contentToSend };
       if (selectedChat.isGroup) bodyData.groupId = selectedChat.id;
       else bodyData.receiverId = selectedChat.id;
 
@@ -773,10 +778,10 @@ export default function ChatBox() {
                 {showEmojiPicker && (
                   <div className="absolute bottom-[70px] right-2 z-50 shadow-2xl rounded-lg overflow-hidden border border-white/10" dir="ltr">
                     <EmojiPicker 
-                      onEmojiClick={(emojiData: any) => {
+                      onEmojiClick={(emojiData: EmojiClickData) => {
                         setNewMessage(prev => prev + emojiData.emoji);
                       }}
-                      theme={"dark" as any}
+                      theme={EmojiTheme.DARK}
                     />
                   </div>
                 )}

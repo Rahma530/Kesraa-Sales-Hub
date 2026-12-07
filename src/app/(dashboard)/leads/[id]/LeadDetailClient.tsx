@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
 import TierBadge from "@/components/TierBadge";
 import MeetingAskPanel from "@/components/MeetingAskPanel";
-import { LeadActions } from "@/components/LeadTable";
+import { LeadActions, type LeadRow } from "@/components/LeadTable";
+import { getErrorMessage } from "@/lib/errors";
 import {
   User,
   Phone,
@@ -21,6 +22,13 @@ import {
 } from "lucide-react";
 
 type SalesOption = { id: string; name: string; lastActiveAt?: string | null };
+
+type LeadMeeting = NonNullable<LeadRow["meetings"]>[number] & {
+  owner?: { name: string } | null;
+  correctedTranscript?: string | null;
+};
+
+type Lead = Omit<LeadRow, "meetings"> & { meetings: LeadMeeting[] };
 
 function formatDateTime(iso: string) {
   try {
@@ -45,7 +53,7 @@ export default function LeadDetailClient({
   canDelete,
   salesTeam,
 }: {
-  lead: any;
+  lead: Lead;
   isSalesView: boolean;
   allowTransfer: boolean;
   canDelete: boolean;
@@ -69,7 +77,7 @@ export default function LeadDetailClient({
 
   const [activeTab, setActiveTab] = useState<Mode>("edit");
 
-  async function call(url: string, method: string, body?: any) {
+  async function call(url: string, method: string, body?: Record<string, unknown>) {
     setBusy(true);
     try {
       const res = await fetch(url, {
@@ -84,8 +92,8 @@ export default function LeadDetailClient({
         window.dispatchEvent(new Event("refreshNotifications"));
       }
       return data;
-    } catch (e: any) {
-      setToast(e.message);
+    } catch (e) {
+      setToast(getErrorMessage(e));
       setTimeout(() => setToast(null), 4000);
       throw e;
     } finally {
@@ -105,8 +113,8 @@ export default function LeadDetailClient({
       if (!res.ok) throw new Error("Failed to add comment");
       setComment("");
       router.refresh();
-    } catch (e: any) {
-      setToast(e.message);
+    } catch (e) {
+      setToast(getErrorMessage(e));
       setTimeout(() => setToast(null), 4000);
     } finally {
       setPostingComment(false);
@@ -276,7 +284,7 @@ export default function LeadDetailClient({
           </div>
         ) : (
           <div className="space-y-4">
-            {lead.meetings.map((meeting: any) => (
+            {lead.meetings.map((meeting) => (
               <div key={meeting.id} className="glass-panel p-5">
                 <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                   <p className="text-sm font-bold text-white flex items-center gap-1.5">

@@ -39,7 +39,7 @@ export default async function MarketingPerformancePage() {
     <DashboardShell title="أداء التسويق والمبيعات">
       <MarketingPerformanceClient
         initialCycles={cycles}
-        initialPayments={payments.map((p: any) => ({ ...p, date: p.date.toISOString() }))}
+        initialPayments={payments.map((p) => ({ ...p, date: p.date.toISOString() }))}
         salesReps={salesReps}
         teleReps={teleReps}
       />

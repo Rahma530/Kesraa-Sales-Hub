@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { can, teamRoleForManager } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import DashboardShell from "@/components/DashboardShell";
 
 
@@ -39,7 +40,7 @@ export default async function ActivityLogPage(
   if (!can(session.user.role, "VIEW_FULL_ACTIVITY_LOG")) redirect("/unauthorized");
 
   const type = searchParams.type;
-  const where: any = {};
+  const where: Prisma.ActivityWhereInput = {};
   if (type && Object.keys(TYPE_LABELS).includes(type)) where.type = type;
 
   // A Head only sees their own team's activity (Head of Tele-Sales → only

@@ -22,7 +22,7 @@ export async function GET() {
     endOfToday.setHours(23, 59, 59, 999);
 
     const [dbUnreadCount, dueFollowUpCount] = await Promise.all([
-      (prisma as any).notification.count({ where: { userId, isRead: false } }),
+      prisma.notification.count({ where: { userId, isRead: false } }),
       prisma.followUp.count({
         where: {
           createdById: userId,

@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function EditProfileForm({ user }: { user: any }) {
+interface ProfileUser {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+}
+
+export default function EditProfileForm({ user }: { user: ProfileUser }) {
   const [name, setName] = useState(user.name || "");
   const [email, setEmail] = useState(user.email || "");
   const [phone, setPhone] = useState(user.phone || "");

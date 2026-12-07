@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getErrorMessage } from "@/lib/errors";
 
 // Hoisted to module scope (not declared inside the component): a component
 // defined during render gets torn down and recreated on every re-render,
@@ -50,8 +51,8 @@ export default function ChangePasswordForm() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    } catch (e: any) {
-      setMessage({ text: e.message, error: true });
+    } catch (e) {
+      setMessage({ text: getErrorMessage(e), error: true });
     } finally {
       setBusy(false);
     }
