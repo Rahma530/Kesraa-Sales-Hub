@@ -20,9 +20,12 @@ export default function DashboardNav({ role }: { role: string }) {
     links.push({ href: "/admin/ads-leads", label: "Ads Leads" });
     links.push({ href: "/admin/data", label: "Data" });
   }
-  // Post-Meeting Report is Sales-only content (Tele-Sales never holds
-  // meetings), so Head of Tele-Sales doesn't get this link.
-  if (role === "ADMIN" || role === "HEAD_OF_SALES") {
+  // Read-only report — both Heads see everything else in the system
+  // already, and Head of Tele-Sales's own team is who transfers leads
+  // into these meetings in the first place, so she gets this link too
+  // now (previously missing — a visibility gap, not an intentional
+  // restriction; see VIEW_MEETINGS_REPORT in permissions.ts).
+  if (role === "ADMIN" || role === "HEAD_OF_SALES" || role === "HEAD_OF_TELE_SALES") {
     links.push({ href: "/admin/meetings", label: "Post-Meeting Report" });
   }
   if (role === "ADMIN" || role === "HEAD_OF_SALES" || role === "HEAD_OF_TELE_SALES") {
