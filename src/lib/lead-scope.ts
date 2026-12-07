@@ -132,3 +132,90 @@ export function applyDateFilter(
 export function applyDatePreset(where: any, datePreset?: string | null) {
   return applyDateFilter(where, { preset: datePreset });
 }
+
+/**
+ * Same preset/custom-range semantics as applyDateFilter, but resolved to
+ * concrete start/end JS Dates instead of a Prisma `where` clause — used
+ * wherever a caller needs the actual boundaries (e.g. the Reports page's
+ * "New Leads Over Time" chart, which must bucket by day across whatever
+ * range is selected, not just filter a count). `end` defaults to now when
+ * a preset has no natural upper bound (e.g. THIS_MONTH, NEW_LEADS).
+ * With no preset (or "ALL"), defaults to the last 14 days so the Reports
+ * page's chart keeps its original default window.
+ */
+export function resolveDateBounds(opts: {
+  preset?: string | null;
+  from?: string | null;
+  to?: string | null;
+}): { start: Date; end: Date } {
+  const { preset, from, to } = opts;
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const fourteenDaysAgo = new Date(startOfToday.getTime() - 13 * 24 * 60 * 60 * 1000);
+
+  if (!preset || preset === "ALL") return { start: fourteenDaysAgo, end: now };
+  if (preset === "NEW_LEADS") return { start: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), end: now };
+  if (preset === "OLD_LEADS") return { start: new Date(0), end: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000) };
+  if (preset === "TODAY") return { start: startOfToday, end: now };
+  if (preset === "THIS_WEEK") {
+    const day = startOfToday.getDay();
+    const daysSinceSaturday = (day + 1) % 7;
+    return { start: new Date(startOfToday.getTime() - daysSinceSaturday * 24 * 60 * 60 * 1000), end: now };
+  }
+  if (preset === "THIS_MONTH") return { start: new Date(now.getFullYear(), now.getMonth(), 1), end: now };
+  if (preset === "THIS_YEAR") return { start: new Date(now.getFullYear(), 0, 1), end: now };
+  if (preset === "CUSTOM") {
+    const start = from ? new Date(from + "T00:00:00") : fourteenDaysAgo;
+    const end = to ? new Date(to + "T23:59:59.999") : now;
+    return { start, end };
+  }
+  return { start: fourteenDaysAgo, end: now };
+}
+
+/**
+ * Buckets a list of { createdAt } rows into a time series across
+ * [start, end]. Daily buckets as long as the range stays reasonably
+ * small (<=60 days — matches a day-by-day chart staying readable);
+ * beyond that it switches to monthly buckets so a "This Year" or
+ * all-time custom range doesn't render (or compute) thousands of points.
+ */
+export function bucketLeadsByDate(
+  rows: { createdAt: Date }[],
+  start: Date,
+  end: Date
+): { date: string; count: number }[] {
+  const spanDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000));
+  const buckets: Record<string, number> = {};
+  const order: string[] = [];
+
+  if (spanDays <= 60) {
+    const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+    while (cursor.getTime() <= endDay.getTime()) {
+      const key = cursor.toLocaleDateString("en-US", { day: "2-digit", month: "2-digit" });
+      buckets[key] = 0;
+      order.push(key);
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    rows.forEach((r) => {
+      const key = new Date(r.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "2-digit" });
+      if (key in buckets) buckets[key] += 1;
+    });
+  } else {
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    const endMonth = new Date(end.getFullYear(), end.getMonth(), 1);
+    while (cursor.getTime() <= endMonth.getTime()) {
+      const key = cursor.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+      buckets[key] = 0;
+      order.push(key);
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+    rows.forEach((r) => {
+      const d = new Date(r.createdAt);
+      const key = new Date(d.getFullYear(), d.getMonth(), 1).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+      if (key in buckets) buckets[key] += 1;
+    });
+  }
+
+  return order.map((date) => ({ date, count: buckets[date] }));
+}

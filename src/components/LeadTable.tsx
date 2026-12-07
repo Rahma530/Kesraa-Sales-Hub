@@ -467,11 +467,62 @@ export default function LeadTable({
   // client-side filtered/sorted list otherwise — unchanged from before.
   const displayLeads = serverPaginate ? svLeads : filtered;
 
-  const handleExport = () => {
-    // In serverPaginate mode `displayLeads` is only the current page —
-    // exporting "everything matching the filter" would need a separate
-    // server-side export endpoint, which doesn't exist yet. Flagged to
-    // the user; for now this exports the page currently on screen.
+  const [exporting, setExporting] = useState(false);
+
+  async function downloadBlobUrl(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const handleExport = async () => {
+    // In serverPaginate mode `displayLeads` is only the current page -
+    // use the server-side export endpoint so the file covers every Lead
+    // matching the active filters, not just what's loaded on screen.
+    if (serverPaginate) {
+      setExporting(true);
+      try {
+        const params = new URLSearchParams();
+        if (filterStatus !== "ALL") params.set("status", filterStatus);
+        if (svSearch.trim()) params.set("q", svSearch.trim());
+        if (dateFilter.preset !== "ALL") {
+          params.set("datePreset", dateFilter.preset);
+          if (dateFilter.from) params.set("dateFrom", dateFilter.from);
+          if (dateFilter.to) params.set("dateTo", dateFilter.to);
+        }
+        if (filterAssignee !== "ALL") params.set("assignedToId", filterAssignee);
+        else if (assignedToId) params.set("assignedToId", assignedToId);
+        if (isSalesView) params.set("view", "sales");
+
+        const res = await fetch(`/api/leads/export?${params.toString()}`);
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error ?? "Export failed");
+        }
+        const truncated = res.headers.get("X-Export-Truncated") === "true";
+        const rowCount = res.headers.get("X-Export-Row-Count");
+        const blob = await res.blob();
+        await downloadBlobUrl(blob, `Leads_Export_${new Date().toISOString().split("T")[0]}.csv`);
+        showToast(
+          truncated
+            ? `Export started - capped at the first ${rowCount} matching leads. Narrow the filter to get the rest.`
+            : "Export started successfully!",
+          truncated ? "error" : "success"
+        );
+      } catch (e: any) {
+        showToast(e.message ?? "Export failed", "error");
+      } finally {
+        setExporting(false);
+      }
+      return;
+    }
+
+    // Non-serverPaginate callers (Sales/Tele-Sales dashboards) already
+    // receive their full `leads` array up front, so the already-filtered
+    // `displayLeads` list here already is "everything matching the filter".
     const headers = ["Name", "Phone", "Status", "Tier", "Employee", "Date", "Company", "Need"];
     const csvData = displayLeads.map(l => [
       l.name,
@@ -483,19 +534,14 @@ export default function LeadTable({
       l.company || "",
       l.need || ""
     ]);
-    
+
     // Add BOM (\uFEFF) for Arabic Excel support
-    const csvContent = "\uFEFF" + [headers, ...csvData].map(row => 
+    const csvContent = "\uFEFF" + [headers, ...csvData].map(row =>
       row.map(item => `"${(item || "").toString().replace(/"/g, '""')}"`).join(",")
     ).join("\n");
-    
+
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `Leads_Export_${new Date().toISOString().split('T')[0]}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    await downloadBlobUrl(blob, `Leads_Export_${new Date().toISOString().split('T')[0]}.csv`);
     showToast("Export started successfully!", "success");
   };
 
@@ -601,11 +647,12 @@ export default function LeadTable({
           {/* Add New Lead & Export Buttons */}
           <div className="flex items-center gap-2 w-full md:w-auto">
             {allowExport && (
-              <button 
+              <button
                 onClick={handleExport}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-3.5 rounded-xl text-base font-medium transition-colors flex items-center gap-2 shadow-sm w-full md:w-auto justify-center"
+                disabled={exporting}
+                className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white px-4 py-3.5 rounded-xl text-base font-medium transition-colors flex items-center gap-2 shadow-sm w-full md:w-auto justify-center"
               >
-                <Download size={16} /> Export Excel
+                <Download size={16} /> {exporting ? "Exporting..." : "Export Excel"}
               </button>
             )}
             {!isSalesView && (

@@ -1,6 +1,11 @@
 import { Role, LeadSource } from "@/lib/enums";
 import { prisma } from "@/lib/prisma";
 
+// Closed deals are historical — the record of who actually worked/closed
+// them shouldn't silently change just because that employee later left,
+// so reassignment below only ever touches leads still "in play".
+const CLOSED_STATUSES = ["CLOSED_WON", "CLOSED_LOST"];
+
 interface RawLeadInput {
   name: string;
   phone: string;
@@ -159,5 +164,100 @@ export async function distributeLeads(
     distribution,
     teamSize: teleSalesTeam.length,
     duplicatePhones,
+  };
+}
+
+/**
+ * Reassigns a departing employee's currently-assigned, still-open leads
+ * to another active employee instead of leaving them pointing at an
+ * account that's about to be deactivated or deleted — called from both
+ * the deactivate path (PATCH isActive:false) and the delete path (so a
+ * departing employee never silently leaves leads orphaned/invisible to
+ * the rest of the team).
+ *
+ * Picks the least-loaded active peer with the same role first (so this
+ * doesn't dump everything on one person if it happens repeatedly), falls
+ * back to the employee's own manager (Head of Sales/Tele-Sales) if no
+ * peer is active, and only unassigns (assignedToId: null) as a last
+ * resort when nobody active is left to hand the leads to.
+ */
+export async function reassignLeadsFromDepartingEmployee(
+  departingUserId: string,
+  actorId: string
+): Promise<{ reassignedCount: number; unassignedCount: number; toUserId: string | null }> {
+  const departingUser = await prisma.user.findUnique({
+    where: { id: departingUserId },
+    select: { role: true },
+  });
+  if (!departingUser) return { reassignedCount: 0, unassignedCount: 0, toUserId: null };
+
+  const openLeads = await prisma.lead.findMany({
+    where: {
+      assignedToId: departingUserId,
+      status: { notIn: CLOSED_STATUSES },
+      salesStatus: { notIn: CLOSED_STATUSES },
+    },
+    select: { id: true },
+  });
+
+  if (openLeads.length === 0) {
+    return { reassignedCount: 0, unassignedCount: 0, toUserId: null };
+  }
+
+  const peers = await prisma.user.findMany({
+    where: { role: departingUser.role, isActive: true, id: { not: departingUserId } },
+    select: { id: true, _count: { select: { assignedLeads: true } } },
+  });
+
+  let targetId: string | null = null;
+  if (peers.length > 0) {
+    targetId = [...peers].sort((a, b) => a._count.assignedLeads - b._count.assignedLeads)[0].id;
+  } else {
+    const managerRole =
+      departingUser.role === Role.TELE_SALES
+        ? Role.HEAD_OF_TELE_SALES
+        : departingUser.role === Role.SALES
+        ? Role.HEAD_OF_SALES
+        : null;
+    if (managerRole) {
+      const manager = await prisma.user.findFirst({ where: { role: managerRole, isActive: true } });
+      targetId = manager?.id ?? null;
+    }
+  }
+
+  const leadIds = openLeads.map((l: { id: string }) => l.id);
+
+  await prisma.lead.updateMany({
+    where: { id: { in: leadIds } },
+    data: { assignedToId: targetId },
+  });
+
+  await prisma.activity.createMany({
+    data: leadIds.map((leadId: string) => ({
+      leadId,
+      userId: actorId,
+      type: "LEAD_ASSIGNED",
+      message: targetId
+        ? "Lead automatically reassigned — the previous employee was deactivated/removed"
+        : "Lead automatically unassigned — the previous employee was deactivated/removed and no active employee was available to hand it to",
+    })),
+  });
+
+  if (targetId) {
+    await prisma.notification.create({
+      data: {
+        userId: targetId,
+        title: "Leads reassigned to you",
+        message: `${leadIds.length} lead(s) were automatically reassigned to you from an employee who was deactivated/removed`,
+        type: "ASSIGNMENT",
+        link: "?status=ALL",
+      },
+    });
+  }
+
+  return {
+    reassignedCount: targetId ? leadIds.length : 0,
+    unassignedCount: targetId ? 0 : leadIds.length,
+    toUserId: targetId,
   };
 }

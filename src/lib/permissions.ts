@@ -18,9 +18,12 @@ export const PERMISSIONS = {
   VIEW_TEAM_PERFORMANCE: [Role.ADMIN, Role.HEAD_OF_SALES, Role.HEAD_OF_TELE_SALES] as Role[],
   VIEW_FULL_ACTIVITY_LOG: [Role.ADMIN, Role.HEAD_OF_SALES, Role.HEAD_OF_TELE_SALES] as Role[],
 
-  // تقرير ما بعد الاجتماع — خاص بفريق Sales بس (زي HOLD_MEETING)، لأن
-  // Tele-Sales/Head of Tele-Sales أصلاً ملهمش دخل بالاجتماعات نفسها
-  VIEW_MEETINGS_REPORT: [Role.ADMIN, Role.HEAD_OF_SALES] as Role[],
+  // تقرير ما بعد الاجتماع — read-only فقط. الموظف نفسه (TELE_SALES) صح
+  // إنه مستبعد زي HOLD_MEETING لأنه فعليًا مش بيدخل الاجتماعات، لكن
+  // Head of Tele-Sales دور إداري بيشوف كل حاجة في النظام أصلاً (زي Head
+  // of Sales بالظبط)، وفريقها هو اللي بيحول الليدز دي للـ Sales من
+  // الأساس — فمفيش سبب يتحرم من نفس الـ Report. كانت ناقصة هنا بالغلط.
+  VIEW_MEETINGS_REPORT: [Role.ADMIN, Role.HEAD_OF_SALES, Role.HEAD_OF_TELE_SALES] as Role[],
 
   // إدارة المستخدمين الكاملة (إنشاء/تعديل/حذف أي حساب وأي دور) — الأدمن بس
   MANAGE_USERS: [Role.ADMIN] as Role[],

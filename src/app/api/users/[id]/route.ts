@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
 import bcrypt from "bcryptjs";
+import { reassignLeadsFromDepartingEmployee } from "@/lib/lead-distribution";
 
 const updateSchema = z.object({
   name: z.string().min(1).optional(),
@@ -74,7 +75,21 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
     return NextResponse.json({ error: "Only an Admin can change an employee's role" }, { status: 403 });
   }
 
-  return applyUpdate(user.id, parsed.data);
+  const response = await applyUpdate(user.id, parsed.data);
+
+  // Deactivating someone shouldn't leave their currently-assigned, still-
+  // open leads silently stuck on an account nobody can log into anymore —
+  // hand them off to another active employee automatically.
+  if (parsed.data.isActive === false && user.isActive) {
+    try {
+      await reassignLeadsFromDepartingEmployee(user.id, session.user.id);
+    } catch {
+      // Best-effort — the deactivation itself already succeeded; a failed
+      // reassignment just means those leads need manual attention.
+    }
+  }
+
+  return response;
 }
 
 async function applyUpdate(userId: string, data: z.infer<typeof updateSchema>) {
@@ -121,6 +136,19 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
 
   if (session.user.id === params.id) {
     return NextResponse.json({ error: "You cannot delete your own account" }, { status: 400 });
+  }
+
+  // Clear the one FK conflict we can safely resolve automatically — their
+  // currently-assigned, still-open leads — before attempting the delete.
+  // Historical records (Activity/Meetings/FollowUps they created, closed
+  // deals, etc.) are deliberately left alone and will still block the
+  // delete below; that's intentional, not a bug — those are audit trail,
+  // not something to reassign or silently drop.
+  try {
+    await reassignLeadsFromDepartingEmployee(params.id, session.user.id);
+  } catch {
+    // Best-effort — if this fails, the delete below will likely fail too
+    // and surface the standard "deactivate instead" guidance.
   }
 
   try {
