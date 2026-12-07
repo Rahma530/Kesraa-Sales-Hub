@@ -34,6 +34,10 @@ const tooltipStyle = {
 const tooltipItemStyle = { color: "#e9d9fb" };
 const tooltipLabelStyle = { color: "#ffffff", fontWeight: 700, marginBottom: 4 };
 
+// Same clear, bold axis-label color used in ReportsCharts.tsx — unified here
+// so every chart on the dashboard reads at the same legibility level.
+const axisTick = { fill: "#d8cdee", fontSize: 12, fontWeight: 600 };
+
 export type RevenuePoint = { month: string; leads: number; data: number; other: number };
 
 export function RevenueBySourceChart({ data }: { data: RevenuePoint[] }) {
@@ -41,9 +45,14 @@ export function RevenueBySourceChart({ data }: { data: RevenuePoint[] }) {
     <ResponsiveContainer width="100%" height={250}>
       <BarChart data={data}>
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-        <XAxis dataKey="month" stroke="#9c8fb3" fontSize={12} />
-        <YAxis stroke="#9c8fb3" fontSize={12} />
-        <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+        <XAxis dataKey="month" tick={axisTick} />
+        <YAxis tick={axisTick} tickFormatter={(v: number) => v.toLocaleString("en-US")} />
+        <Tooltip
+          contentStyle={tooltipStyle}
+          itemStyle={tooltipItemStyle}
+          labelStyle={tooltipLabelStyle}
+          formatter={(value: number, name: string) => [value.toLocaleString("en-US"), name]}
+        />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Bar dataKey="leads" name="ليدز" stackId="rev" fill={COLORS.leads} />
         <Bar dataKey="data" name="داتا" stackId="rev" fill={COLORS.data} />
@@ -64,9 +73,17 @@ export function RoasChart({ data }: { data: RoasPoint[] }) {
     <ResponsiveContainer width="100%" height={250}>
       <LineChart data={withTarget}>
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-        <XAxis dataKey="month" stroke="#9c8fb3" fontSize={12} />
-        <YAxis stroke="#9c8fb3" fontSize={12} />
-        <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+        <XAxis dataKey="month" tick={axisTick} />
+        <YAxis tick={axisTick} />
+        <Tooltip
+          contentStyle={tooltipStyle}
+          itemStyle={tooltipItemStyle}
+          labelStyle={tooltipLabelStyle}
+          formatter={(value: number | string, name: string) => [
+            typeof value === "number" ? value.toFixed(2) : value,
+            name,
+          ]}
+        />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Line type="monotone" dataKey="roas" name="ROAS" stroke={COLORS.roas} strokeWidth={2} connectNulls dot={{ r: 3 }} />
         <Line type="monotone" dataKey="target" name="حد الأمان (3)" stroke={COLORS.target} strokeDasharray="5 4" dot={false} />
