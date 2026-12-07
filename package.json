@@ -54,5 +54,14 @@
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "eslint": {
+      "js-yaml": "^4.3.3"
+    },
+    "@eslint/eslintrc": {
+      "js-yaml": "^4.3.3"
+    }
   }
 }
