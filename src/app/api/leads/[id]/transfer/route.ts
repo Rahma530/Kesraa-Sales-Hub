@@ -11,7 +11,8 @@ const schema = z.object({
   salesEmployeeId: z.string(),
 });
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "TRANSFER_TO_SALES")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });

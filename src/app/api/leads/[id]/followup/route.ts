@@ -11,7 +11,8 @@ const schema = z.object({
   details: z.string().optional(),
 });
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "CREATE_FOLLOWUP")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });
@@ -87,7 +88,8 @@ const completeSchema = z.object({
 });
 
 // PATCH — mark a follow-up as completed (or revert it)
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "COMPLETE_FOLLOWUP")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });

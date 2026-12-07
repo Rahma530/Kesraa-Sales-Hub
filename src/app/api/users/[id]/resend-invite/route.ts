@@ -8,7 +8,8 @@ import { generateInviteToken, getInviteExpiry, buildInviteLink } from "@/lib/inv
 // POST /api/users/[id]/resend-invite — regenerate an invite link for an
 // employee who hasn't activated their account yet (Admin, or a Head for
 // someone in their own team).
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session || !can(session.user.role, "MANAGE_TEAM_USERS")) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });

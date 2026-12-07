@@ -17,7 +17,8 @@ const askSchema = z.object({
 // specific meeting ("what did the client say about X?"), answered by Gemini
 // grounded in that meeting's saved transcript. Same access rule as the rest
 // of a lead's data: the lead's current owner, or a management role.
-export async function POST(req: NextRequest, { params }: { params: { meetingId: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ meetingId: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session) {
     return NextResponse.json({ error: "You are not authorized to perform this action" }, { status: 403 });
