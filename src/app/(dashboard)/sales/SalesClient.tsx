@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import LeadTable from "@/components/LeadTable";
 import TodoList from "@/components/TodoList";
 import LeadUploadForm from "@/components/LeadUploadForm";
+import { playNotificationSound } from "@/lib/audio";
 
 export default function SalesClient({ leads }: { leads: any[] }) {
   const [activeTab, setActiveTab] = useState<"all" | "new" | "meetings_today" | "no_answer" | "followup" | "won" | "lost">("all");
@@ -63,7 +64,6 @@ export default function SalesClient({ leads }: { leads: any[] }) {
                 window.dispatchEvent(event);
                 
                 // Play sound
-                const playNotificationSound = require("@/lib/audio").playNotificationSound;
                 if (playNotificationSound) playNotificationSound();
                 
                 setNotifiedMeetings(prev => new Set(prev).add(m.id));

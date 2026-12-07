@@ -11,7 +11,7 @@ export default function AdminTodoList({ followUps, meetings }: { followUps: any[
   const tasks = useMemo(() => {
     const now = new Date();
     
-    let allTasks: any[] = [];
+    const allTasks: any[] = [];
 
     followUps.forEach((f: any) => {
       const d = new Date(f.scheduledDate);

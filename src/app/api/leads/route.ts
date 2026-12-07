@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const notificationsToCreate = Object.entries(distribution).map(([userId, count]) => ({
+  const notificationsToCreate = Object.entries(distribution).map(([userId]) => ({
     userId,
     title: "New leads",
     message: `A new lead has been added and assigned to you`,

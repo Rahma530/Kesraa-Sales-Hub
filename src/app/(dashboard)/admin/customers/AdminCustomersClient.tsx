@@ -83,6 +83,10 @@ export default function AdminCustomersClient({
 
   // Reset to page 1 and drop any "select all matching" state whenever a filter changes.
   useEffect(() => {
+    // This runs only in reaction to filter inputs changing (not on every
+    // render), so it can't be replaced with a plain "compute during
+    // render" pattern.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLdPage(1);
     setSelectedLeads(new Set());
     setSelectAllMatching(false);
@@ -133,6 +137,9 @@ export default function AdminCustomersClient({
   }, [ldPage, filterStatus, filterEmployee, debouncedSearch, dateFilter]);
 
   useEffect(() => {
+    // Fetching the page from the API and syncing it into state — the
+    // canonical "synchronize with an external system" effect use.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (activeTab === "table") fetchLdPage();
   }, [activeTab, fetchLdPage]);
 
@@ -186,11 +193,11 @@ export default function AdminCustomersClient({
 
         let nameKey = findKey(["اسم", "name", "عميل", "client"]) || "";
         let phoneKey = findKey(["هاتف", "تليفون", "phone", "موبايل", "mobile", "رقم الجوال", "جوال"]) || "";
-        let companyKey = findKey(["شرك", "company", "مؤسس"]) || "";
-        let needKey = findKey(["حتاج", "ملاحظ", "need", "note", "تفاصيل"]) || "";
-        let storeUrlKey = findKey(["متجر", "store", "موقع", "website", "link", "رابط"]) || "";
-        let socialKey = findKey(["سوشيال", "social", "انستا", "insta", "twitter", "تويتر", "facebook", "تيك توك", "tiktok"]) || "";
-        let emailKey = findKey(["email", "ايميل", "بريد"]) || "";
+        const companyKey = findKey(["شرك", "company", "مؤسس"]) || "";
+        const needKey = findKey(["حتاج", "ملاحظ", "need", "note", "تفاصيل"]) || "";
+        const storeUrlKey = findKey(["متجر", "store", "موقع", "website", "link", "رابط"]) || "";
+        const socialKey = findKey(["سوشيال", "social", "انستا", "insta", "twitter", "تويتر", "facebook", "تيك توك", "tiktok"]) || "";
+        const emailKey = findKey(["email", "ايميل", "بريد"]) || "";
 
         // Smarter Saudi phone detection: must be 9 digits starting with 5,
         // OR 10 digits starting with 05, OR 12 digits starting with 966
@@ -233,7 +240,7 @@ export default function AdminCustomersClient({
 
   // Format phone as Saudi
   const formatSaudiPhone = (raw: string) => {
-    let v = raw.replace(/\D/g, "");
+    const v = raw.replace(/\D/g, "");
     if (v.startsWith("05")) return "966" + v.substring(1);
     if (v.startsWith("5") && v.length === 9) return "966" + v;
     if (v.startsWith("966")) return v;

@@ -30,7 +30,7 @@ export default function EditProfileForm({ user }: { user: any }) {
       } else {
         setMessage({ type: "error", text: data.error || "An error occurred while updating" });
       }
-    } catch (e: any) {
+    } catch {
       setMessage({ type: "error", text: "Could not connect to the server" });
     } finally {
       setIsSubmitting(false);

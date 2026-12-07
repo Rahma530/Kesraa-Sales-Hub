@@ -5,7 +5,6 @@ import { prisma } from "@/lib/prisma";
 import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/StatCard";
 import { ClipboardList, Flame, Calendar, Handshake, CheckCircle2, TrendingUp } from "lucide-react";
-import LeadTable from "@/components/LeadTable";
 import {
   StatusBarChart,
   TierPieChart,
@@ -29,8 +28,11 @@ export default async function AdminDashboard() {
     hotGold, 
     meetingsToday, 
     transferred, 
-    closedWon, 
-    closedLost,
+    closedWon,
+    // Fetched but not yet surfaced on this dashboard — there's no "Closed
+    // Lost" stat card here (only "العقود"/closedWon). Flagging as a
+    // possible product gap rather than silently dropping this query.
+    _closedLost,
     statusGroups,
     tierGroups,
     team,

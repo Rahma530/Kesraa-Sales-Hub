@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   let parsed;
   try {
     parsed = parseTeleSalesDataWorkbook(buffer);
-  } catch (e: any) {
+  } catch {
     return NextResponse.json({ error: "Couldn't read this file — make sure it's a valid Excel workbook." }, { status: 400 });
   }
 
