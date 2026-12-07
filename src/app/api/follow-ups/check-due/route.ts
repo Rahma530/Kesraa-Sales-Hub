@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { checkDueFollowUps } from "@/lib/system-checks";
 
 // POST /api/follow-ups/check-due
 //
@@ -17,45 +17,16 @@ import { prisma } from "@/lib/prisma";
 // role check beyond "is logged in", since Tele-Sales and Sales both create
 // follow-ups (see permissions.ts CREATE_FOLLOWUP) and should only ever see
 // their own.
+//
+// The actual logic lives in src/lib/system-checks.ts, shared with the
+// system-wide cron job (/api/cron/run-checks) that now also runs this check
+// on a schedule, independent of anyone having a dashboard open.
 export async function POST() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const now = new Date();
-
-  const dueFollowUps = await prisma.followUp.findMany({
-    where: {
-      createdById: session.user.id,
-      isCompleted: false,
-      reminderSentAt: null,
-      scheduledDate: { lte: now },
-    },
-    include: {
-      lead: { select: { id: true, name: true, phone: true } },
-    },
-  });
-
-  if (dueFollowUps.length === 0) {
-    return NextResponse.json({ created: 0 });
-  }
-
-  await prisma.$transaction([
-    prisma.notification.createMany({
-      data: dueFollowUps.map((fu) => ({
-        userId: session.user.id,
-        title: "Follow-up is due",
-        message: `It's time to follow up with lead ${fu.lead.name} (${fu.lead.phone})${fu.notes ? ` — ${fu.notes}` : ""}`,
-        type: "FOLLOWUP_DUE",
-        link: `?search=${fu.lead.phone}`,
-      })),
-    }),
-    prisma.followUp.updateMany({
-      where: { id: { in: dueFollowUps.map((fu) => fu.id) } },
-      data: { reminderSentAt: now },
-    }),
-  ]);
-
-  return NextResponse.json({ created: dueFollowUps.length });
+  const result = await checkDueFollowUps({ userId: session.user.id });
+  return NextResponse.json(result);
 }
