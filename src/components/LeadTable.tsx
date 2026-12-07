@@ -31,7 +31,7 @@ export type SalesOption = { id: string; name: string; lastActiveAt?: Date | stri
 
 export interface FollowUpRow {
   id: string;
-  scheduledDate: string;
+  scheduledDate: string | null;
   notes: string | null;
   isCompleted: boolean;
 }

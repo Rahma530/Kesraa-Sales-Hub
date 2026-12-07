@@ -33,6 +33,7 @@ export default function TodoList({ leads, isSalesView: _isSalesView = false }: {
     leads.forEach((lead) => {
       // Add FollowUps
       lead.followUps?.forEach((f) => {
+        if (!f.scheduledDate) return; // no date set yet — nothing to show here
         const d = new Date(f.scheduledDate);
         if (d <= endOfToday && !f.isCompleted) {
           allTasks.push({

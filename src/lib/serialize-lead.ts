@@ -13,7 +13,13 @@ function toIso(d: DateLike): string {
   return d instanceof Date ? d.toISOString() : d;
 }
 
-type RawFollowUp = Omit<FollowUpRow, "scheduledDate"> & { scheduledDate: DateLike };
+function toIsoOrNull(d: DateLike | null): string | null {
+  return d === null ? null : toIso(d);
+}
+
+// A FollowUp's scheduledDate is nullable in the DB — a follow-up can exist
+// as a plain reminder/task with no specific date set yet.
+type RawFollowUp = Omit<FollowUpRow, "scheduledDate"> & { scheduledDate: DateLike | null };
 type RawMeeting = Omit<MeetingRow, "scheduledAt"> & { scheduledAt: DateLike };
 type RawActivity = Omit<ActivityRow, "createdAt"> & { createdAt: DateLike };
 
@@ -39,7 +45,7 @@ export function serializeLead(lead: RawLead): LeadRow {
     // Not yet set by the Sales owner — fall back to the Tele-Sales `status`
     // so the UI always has something sensible to show in Sales view.
     salesStatus: lead.salesStatus ?? lead.status,
-    followUps: lead.followUps?.map((f) => ({ ...f, scheduledDate: toIso(f.scheduledDate) })),
+    followUps: lead.followUps?.map((f) => ({ ...f, scheduledDate: toIsoOrNull(f.scheduledDate) })),
     meetings: lead.meetings?.map((m) => ({ ...m, scheduledAt: toIso(m.scheduledAt) })),
     activities: lead.activities?.map((a) => ({ ...a, createdAt: toIso(a.createdAt) })),
   };
