@@ -103,16 +103,22 @@ export async function GET(req: NextRequest) {
 
   const labels = view === "sales" ? SALES_STATUS_LABELS : STATUS_LABELS;
   const headers = ["Name", "Phone", "Status", "Tier", "Employee", "Date", "Company", "Need"];
-  const rows = leads.map((l) => [
-    l.name,
-    l.phone,
-    labels[view === "sales" ? l.salesStatus : l.status] ?? (view === "sales" ? l.salesStatus : l.status),
-    l.tier,
-    l.assignedTo?.name || "Unassigned",
-    l.createdAt.toLocaleDateString("en-US"),
-    l.company || "",
-    l.need || "",
-  ]);
+  const rows = leads.map((l) => {
+    // salesStatus is nullable (not every lead has reached the Sales stage
+    // yet) — fall back to the Tele-Sales `status` in that case so a
+    // Sales-view export never shows a blank Status cell.
+    const rawStatus = (view === "sales" ? l.salesStatus : l.status) ?? l.status;
+    return [
+      l.name,
+      l.phone,
+      labels[rawStatus] ?? rawStatus,
+      l.tier,
+      l.assignedTo?.name || "Unassigned",
+      l.createdAt.toLocaleDateString("en-US"),
+      l.company || "",
+      l.need || "",
+    ];
+  });
 
   // BOM (﻿) so Excel opens Arabic (and other UTF-8) text correctly.
   const csvContent = "﻿" + [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
