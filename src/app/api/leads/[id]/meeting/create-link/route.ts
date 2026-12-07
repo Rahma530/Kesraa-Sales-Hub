@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { can, isManagementRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { createCalendarMeeting } from "@/lib/googleCalendar";
+import { createTeamsMeeting } from "@/lib/microsoftTeams";
 import { inviteFirefliesBot, buildMeetingTitle } from "@/lib/fireflies";
 import { z } from "zod";
 
@@ -12,6 +13,10 @@ const bodySchema = z.object({
   // by Tele-Sales via POST /api/leads/[id]/meeting). If omitted, a new
   // Meeting row is created on the spot, scheduled for right now.
   meetingId: z.string().optional(),
+  // Which platform to create the real meeting link on. Defaults to
+  // "GOOGLE_MEET" so any older client code that doesn't send this field yet
+  // keeps working exactly as before.
+  platform: z.enum(["GOOGLE_MEET", "TEAMS"]).default("GOOGLE_MEET"),
 });
 
 // POST — Sales clicks "Create Meeting": creates a real Google Meet link via
@@ -58,44 +63,61 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     });
   }
 
-  // 2) Create the real Google Meet link.
-  const calendarResult = await createCalendarMeeting({
-    title: buildMeetingTitle(meeting.id, lead.name),
-    attendeeEmail: lead.email,
-    salesRepEmail: session.user.email,
-  });
+  // 2) Create the real meeting link, on whichever platform was chosen.
+  const meetingTitle = buildMeetingTitle(meeting.id, lead.name);
+  let meetingLink: string;
+  let calendarEventId: string | undefined;
 
-  if (!calendarResult.success || !calendarResult.meeting) {
-    return NextResponse.json(
-      { error: calendarResult.error || "Failed to create the Google Meet link" },
-      { status: 502 }
-    );
+  if (parsed.data.platform === "TEAMS") {
+    const teamsResult = await createTeamsMeeting({ subject: meetingTitle });
+    if (!teamsResult.success || !teamsResult.meeting) {
+      return NextResponse.json(
+        { error: teamsResult.error || "Failed to create the Microsoft Teams meeting link" },
+        { status: 502 }
+      );
+    }
+    meetingLink = teamsResult.meeting.meetingLink;
+    calendarEventId = undefined; // Teams meetings aren't tied to a Calendar event.
+  } else {
+    const calendarResult = await createCalendarMeeting({
+      title: meetingTitle,
+      attendeeEmail: lead.email,
+      salesRepEmail: session.user.email,
+    });
+
+    if (!calendarResult.success || !calendarResult.meeting) {
+      return NextResponse.json(
+        { error: calendarResult.error || "Failed to create the Google Meet link" },
+        { status: 502 }
+      );
+    }
+    meetingLink = calendarResult.meeting.meetingLink;
+    calendarEventId = calendarResult.meeting.calendarEventId;
   }
-
-  const { meetingLink, calendarEventId } = calendarResult.meeting;
 
   await prisma.meeting.update({
     where: { id: meeting.id },
-    data: { meetingLink, calendarEventId },
+    data: { meetingLink, calendarEventId, platform: parsed.data.platform },
   });
 
   // 3) Invite the Fireflies bot to join and record. The title embeds our
   // own Meeting id (see buildMeetingTitle), which is how the webhook later
   // recognizes which Lead/Meeting this recording belongs to — Fireflies'
   // own meeting id only becomes known once the webhook fires, never here.
-  const firefliesResult = await inviteFirefliesBot(meetingLink, buildMeetingTitle(meeting.id, lead.name));
+  const firefliesResult = await inviteFirefliesBot(meetingLink, meetingTitle);
+
+  const platformLabel = parsed.data.platform === "TEAMS" ? "A Microsoft Teams" : "A Google Meet";
 
   if (!firefliesResult.success) {
-    // The Meet link itself still works fine for the call — recording just
-    // won't happen. Tell the Sales employee plainly instead of silently
-    // losing the recording (common cause: Fireflies' 3-requests/20-min
-    // rate limit).
+    // The link itself still works fine for the call — recording just won't
+    // happen. Tell the Sales employee plainly instead of silently losing
+    // the recording (common cause: Fireflies' 3-requests/20-min rate limit).
     await prisma.activity.create({
       data: {
         leadId: params.id,
         userId: session.user.id,
         type: "MEETING_LINK_CREATED",
-        message: `A Google Meet link was created, but the Fireflies recording bot could not be invited: ${
+        message: `${platformLabel} link was created, but the Fireflies recording bot could not be invited: ${
           firefliesResult.error ?? "unknown error"
         }`,
       },
@@ -104,7 +126,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     return NextResponse.json({
       success: true,
       meetingLink,
-      meeting: { ...meeting, meetingLink, calendarEventId },
+      meeting: { ...meeting, meetingLink, calendarEventId, platform: parsed.data.platform },
       recordingWarning: firefliesResult.error || "The recording bot could not be invited",
     });
   }
@@ -114,13 +136,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       leadId: params.id,
       userId: session.user.id,
       type: "MEETING_LINK_CREATED",
-      message: "A Google Meet link was created and the recording bot was invited.",
+      message: `${platformLabel} link was created and the recording bot was invited.`,
     },
   });
 
   return NextResponse.json({
     success: true,
     meetingLink,
-    meeting: { ...meeting, meetingLink, calendarEventId },
+    meeting: { ...meeting, meetingLink, calendarEventId, platform: parsed.data.platform },
   });
 }
