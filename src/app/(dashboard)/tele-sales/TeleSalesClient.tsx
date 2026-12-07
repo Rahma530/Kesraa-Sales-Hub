@@ -15,8 +15,9 @@ export default function TeleSalesClient({ leads, salesTeam }: { leads: LeadRow[]
 
   const todaysLeads = leads.filter(l =>
     l.followUps?.some((f) =>
-      !f.isCompleted && 
-      new Date(f.scheduledDate) >= today && 
+      !f.isCompleted &&
+      f.scheduledDate &&
+      new Date(f.scheduledDate) >= today &&
       new Date(f.scheduledDate) < tomorrow
     ) || l.status === "NEW" // Also show new unhandled leads
   );
