@@ -234,6 +234,10 @@ export default function LeadTable({
   const [createMeetingResultOpen, setCreateMeetingResultOpen] = useState(false);
   const [createMeetingLink, setCreateMeetingLink] = useState<string | null>(null);
   const [createMeetingWarning, setCreateMeetingWarning] = useState<string | null>(null);
+  const [createMeetingPlatform, setCreateMeetingPlatform] = useState<"GOOGLE_MEET" | "TEAMS">("GOOGLE_MEET");
+  // Which lead's "Create Meeting" platform-choice menu (Google Meet vs
+  // Microsoft Teams) is currently open — same pattern as openDropdown above.
+  const [createMeetingMenuFor, setCreateMeetingMenuFor] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
@@ -397,19 +401,21 @@ export default function LeadTable({
     }
   }
 
-  async function handleCreateMeeting(leadId: string) {
+  async function handleCreateMeeting(leadId: string, platform: "GOOGLE_MEET" | "TEAMS") {
+    setCreateMeetingMenuFor(null);
     setCreateMeetingLoadingFor(leadId);
     try {
       const res = await fetch(`/api/leads/${leadId}/meeting/create-link`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ platform }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Failed to create the meeting");
 
       setCreateMeetingLink(data.meetingLink ?? null);
       setCreateMeetingWarning(data.recordingWarning ?? null);
+      setCreateMeetingPlatform(platform);
       setCreateMeetingResultOpen(true);
       if (serverPaginate) refetchCurrentPage();
       else router.refresh();
@@ -911,21 +917,44 @@ export default function LeadTable({
                   </button>
                   {canHoldMeetings && (
                     <>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleCreateMeeting(lead.id);
-                        }}
-                        disabled={createMeetingLoadingFor === lead.id}
-                        className="bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-400 rounded-xl w-10 flex items-center justify-center transition-colors disabled:opacity-50"
-                        title="Create Meeting (real Google Meet link + AI recording)"
-                      >
-                        {createMeetingLoadingFor === lead.id ? (
-                          <div className="w-4 h-4 border-2 border-purple-400/30 border-t-purple-400 rounded-full animate-spin" />
-                        ) : (
-                          <Bot size={18} />
+                      <div className="relative">
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setCreateMeetingMenuFor(createMeetingMenuFor === lead.id ? null : lead.id);
+                          }}
+                          disabled={createMeetingLoadingFor === lead.id}
+                          className="bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-400 rounded-xl w-10 h-10 flex items-center justify-center transition-colors disabled:opacity-50"
+                          title="Create Meeting (real Google Meet or Teams link + AI recording)"
+                        >
+                          {createMeetingLoadingFor === lead.id ? (
+                            <div className="w-4 h-4 border-2 border-purple-400/30 border-t-purple-400 rounded-full animate-spin" />
+                          ) : (
+                            <Bot size={18} />
+                          )}
+                        </button>
+
+                        {createMeetingMenuFor === lead.id && (
+                          <>
+                            <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setCreateMeetingMenuFor(null); }}></div>
+                            <div className="absolute left-0 mt-2 w-48 bg-[#0f1523] border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden flex flex-col py-1">
+                              <button
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleCreateMeeting(lead.id, "GOOGLE_MEET"); }}
+                                className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors text-right w-full"
+                              >
+                                <Bot size={14} /> Google Meet
+                              </button>
+                              <button
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleCreateMeeting(lead.id, "TEAMS"); }}
+                                className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors text-right w-full"
+                              >
+                                <Bot size={14} /> Microsoft Teams
+                              </button>
+                            </div>
+                          </>
                         )}
-                      </button>
+                      </div>
                       <button
                         onClick={(e) => {
                           e.preventDefault();
@@ -1014,7 +1043,7 @@ export default function LeadTable({
                 </div>
               )}
               <p className="text-slate-300 text-sm mb-3">
-                A real Google Meet link was created and the AI recording bot has been invited to join automatically.
+                A real {createMeetingPlatform === "TEAMS" ? "Microsoft Teams" : "Google Meet"} link was created and the AI recording bot has been invited to join automatically.
                 The transcript and AI summary will appear on this lead once the meeting ends.
               </p>
               <div className="flex items-center gap-2 bg-[#0e1320] border border-white/10 rounded-xl p-3 mb-4">

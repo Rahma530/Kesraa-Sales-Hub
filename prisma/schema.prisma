@@ -192,9 +192,19 @@ model Meeting {
   // The real Google Meet link created via Calendar API when this meeting
   // was scheduled (the "Create Meeting" button), and the Google Calendar
   // event id it belongs to (useful for looking the event back up, e.g. to
-  // reschedule or cancel it).
+  // reschedule or cancel it). calendarEventId stays null for a Teams
+  // meeting (Teams meetings created via Graph aren't tied to a Calendar
+  // event the way Google Meet ones are).
   meetingLink     String?
   calendarEventId String?
+
+  // Which platform meetingLink is for — "GOOGLE_MEET" or "TEAMS". Chosen by
+  // the Sales employee when they click "Create Meeting" (see
+  // src/app/api/leads/[id]/meeting/create-link/route.ts). Fireflies is
+  // invited to either kind of link the same way, so this field only drives
+  // which link-creation function gets called and how the link is labeled
+  // in the UI — it has no effect on the webhook/Gemini pipeline below.
+  platform String @default("GOOGLE_MEET")
 
   // Fireflies' own id for the bot session we asked to join meetingLink
   // (via the addToLiveMeeting mutation). This is what the incoming webhook
