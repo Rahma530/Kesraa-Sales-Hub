@@ -66,7 +66,7 @@ const CYCLE_FIELDS: Array<[keyof CycleFields, string]> = [
   ["renewals", "مبلغ التجديدات"],
 ];
 
-const TABS = ["نظرة عامة", "الفانل", "الدورات", "الدفعات", "الفريق", "تنبيهات وأكشن"];
+const TABS = ["Overview", "Funnel", "Cycles", "Payments", "Team", "Alerts"];
 
 const PAYMENT_TYPE_LABEL: Record<PaymentRow["paymentType"], string> = {
   FULL: "دفعة كاملة",
@@ -165,7 +165,7 @@ export default function MarketingPerformanceClient({
 
       {cycles.length === 0 && tab !== 2 ? (
         <div className="glass-panel p-5 text-sm text-slate-400">
-          مفيش دورات مسجلة لسه. ابدأ من تاب &quot;الدورات&quot;.
+          مفيش دورات مسجلة لسه. ابدأ من تاب &quot;Cycles&quot;.
         </div>
       ) : (
         <>
@@ -496,12 +496,20 @@ function CyclesTab({
 function LeadPicker({
   value,
   onChange,
+  onPick,
 }: {
   value: { leadId: string | null; clientName: string };
   onChange: (v: { leadId: string | null; clientName: string }) => void;
+  /** Fired only when an actual Lead row is clicked (not on every keystroke),
+   * with that Lead's current owner in the main CRM (if any) — lets the
+   * caller auto-fill the Sales/Tele-Sales rep select instead of making the
+   * user pick the same person twice. */
+  onPick?: (assignedTo: { id: string; role: string } | null) => void;
 }) {
   const [query, setQuery] = useState(value.clientName);
-  const [results, setResults] = useState<Array<{ id: string; name: string; phone: string }>>([]);
+  const [results, setResults] = useState<
+    Array<{ id: string; name: string; phone: string; assignedTo: { id: string; role: string } | null }>
+  >([]);
   const [open, setOpen] = useState(false);
   let debounceTimer: ReturnType<typeof setTimeout>;
 
@@ -513,7 +521,14 @@ function LeadPicker({
     const res = await fetch(`/api/leads?q=${encodeURIComponent(q)}&pageSize=8`);
     if (res.ok) {
       const data = await res.json();
-      setResults(data.leads.map((l: any) => ({ id: l.id, name: l.name, phone: l.phone })));
+      setResults(
+        data.leads.map((l: any) => ({
+          id: l.id,
+          name: l.name,
+          phone: l.phone,
+          assignedTo: l.assignedTo ? { id: l.assignedTo.id, role: l.assignedTo.role } : null,
+        }))
+      );
     }
   }
 
@@ -542,6 +557,7 @@ function LeadPicker({
               type="button"
               onClick={() => {
                 onChange({ leadId: r.id, clientName: r.name });
+                onPick?.(r.assignedTo);
                 setQuery(r.name);
                 setOpen(false);
                 setResults([]);
@@ -640,7 +656,22 @@ function PaymentsTab({
             <label className="mb-1 block text-xs text-slate-400">المبلغ</label>
             <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white" />
           </div>
-          <LeadPicker value={client} onChange={setClient} />
+          <LeadPicker
+            value={client}
+            onChange={setClient}
+            onPick={(assignedTo) => {
+              if (!assignedTo) return;
+              // Only auto-fill when the Lead's current owner is one of the
+              // active reps in this form's dropdowns — an inactive/former
+              // employee wouldn't be a valid option, so leave the field as
+              // the user left it rather than setting an invalid value.
+              if (assignedTo.role === "SALES" && salesReps.some((r) => r.id === assignedTo.id)) {
+                setSalesRepId(assignedTo.id);
+              } else if (assignedTo.role === "TELE_SALES" && teleReps.some((r) => r.id === assignedTo.id)) {
+                setTeleRepId(assignedTo.id);
+              }
+            }}
+          />
           <div>
             <label className="mb-1 block text-xs text-slate-400">السيلز</label>
             <select value={salesRepId} onChange={(e) => setSalesRepId(e.target.value)} className="w-full rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white">
@@ -684,7 +715,7 @@ function PaymentsTab({
           if (d.getDate() >= 24) { m += 1; if (m > 12) { m = 1; y += 1; } }
           return `${y}-${String(m).padStart(2, "0")}`;
         })()) && (
-          <p className="mt-2 text-xs text-amber-400">تنبيه: لسه مفيش دورة مسجلة للشهر ده — سجّلها الأول من تاب &quot;الدورات&quot; عشان الأرقام تظهر صح.</p>
+          <p className="mt-2 text-xs text-amber-400">تنبيه: لسه مفيش دورة مسجلة للشهر ده — سجّلها الأول من تاب &quot;Cycles&quot; عشان الأرقام تظهر صح.</p>
         )}
         <button onClick={save} className="mt-3 rounded-lg bg-accent-deep px-4 py-1.5 text-sm font-semibold text-white">
           إضافة الدفعة
