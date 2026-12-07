@@ -23,11 +23,33 @@ export default function OnlineUsers({ currentUserRole }: { currentUserRole?: str
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  const fetchOnlineUsers = async () => {
+    try {
+      const res = await fetch(`/api/users/online?t=${new Date().getTime()}`);
+      if (res.ok) {
+        const data = await res.json();
+        let fetchedUsers = data.onlineUsers || [];
+
+        // If the employee is Tele-Sales, only show online Sales employees (so they know who to transfer leads to)
+        if (currentUserRole === "TELE_SALES") {
+          fetchedUsers = fetchedUsers.filter((u: any) => u.role === "SALES");
+        }
+
+        setUsers(fetchedUsers);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   useEffect(() => {
+    // Polling an external endpoint and syncing its result into state —
+    // exactly the "subscribe to an external system" case effects are for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchOnlineUsers();
     // Poll every 30 seconds
     const interval = setInterval(fetchOnlineUsers, 30000);
-    
+
     return () => clearInterval(interval);
   }, []);
 
@@ -40,25 +62,6 @@ export default function OnlineUsers({ currentUserRole }: { currentUserRole?: str
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const fetchOnlineUsers = async () => {
-    try {
-      const res = await fetch(`/api/users/online?t=${new Date().getTime()}`);
-      if (res.ok) {
-        const data = await res.json();
-        let fetchedUsers = data.onlineUsers || [];
-        
-        // If the employee is Tele-Sales, only show online Sales employees (so they know who to transfer leads to)
-        if (currentUserRole === "TELE_SALES") {
-          fetchedUsers = fetchedUsers.filter((u: any) => u.role === "SALES");
-        }
-        
-        setUsers(fetchedUsers);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
 
   const onlineCount = users.length;
 

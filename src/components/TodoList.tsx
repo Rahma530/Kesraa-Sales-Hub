@@ -5,12 +5,18 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { CheckCircle2, ClipboardList, Handshake, Phone, AlertTriangle } from "lucide-react";
 
-export default function TodoList({ leads, isSalesView = false }: { leads: any[], isSalesView?: boolean }) {
+// isSalesView is accepted (and the two call sites already pass different
+// values for Sales vs Tele-Sales) but nothing in this component currently
+// branches on it — the task list logic below reads only fields shared by
+// both roles (FollowUp/Meeting), so there's no behavioral difference
+// today. Kept as a prop, not removed, in case that was the intent for a
+// Sales-specific distinction that was never actually needed yet.
+export default function TodoList({ leads, isSalesView: _isSalesView = false }: { leads: any[], isSalesView?: boolean }) {
   const tasks = useMemo(() => {
     const now = new Date();
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
     
-    let allTasks: any[] = [];
+    const allTasks: any[] = [];
 
     leads.forEach((lead) => {
       // Add FollowUps

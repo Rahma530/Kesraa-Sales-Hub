@@ -55,7 +55,10 @@ export default async function DashboardShell({
           <DashboardNav role={role} />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[96%] px-6 py-8 flex-1 min-w-0">{children}</main>
+      <main className="mx-auto w-full max-w-[96%] px-6 py-8 flex-1 min-w-0">
+        <h1 className="mb-6 text-2xl font-bold text-white">{title}</h1>
+        {children}
+      </main>
     </div>
   );
 }

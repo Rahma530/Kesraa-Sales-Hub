@@ -19,7 +19,7 @@ async function main() {
     },
   });
 
-  const headOfSales = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { username: "head.sales" },
     update: {},
     create: {

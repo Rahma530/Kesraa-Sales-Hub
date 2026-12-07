@@ -103,6 +103,12 @@ const SALES_STATUS_OPTIONS = [
   { value: "CLOSED_LOST", label: "Closed (Lost)" },
 ];
 const TIER_OPTIONS = ["WARM", "HOT", "COLD"];
+// FLAGGED (not dead code to remove): this is the option list for a meeting
+// status picker that's never actually rendered — paired with the
+// `meetingStatus`/`setMeetingStatus` state below, which is likewise read
+// from the latest meeting but never shown or submitted anywhere. Looks
+// like a "meeting status" UI piece that was started and never finished.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const MEETING_STATUS_OPTIONS = [
   { value: "SCHEDULED", label: "Scheduled" },
   { value: "DONE", label: "Done" },
@@ -228,7 +234,6 @@ export default function LeadTable({
   const [createMeetingResultOpen, setCreateMeetingResultOpen] = useState(false);
   const [createMeetingLink, setCreateMeetingLink] = useState<string | null>(null);
   const [createMeetingWarning, setCreateMeetingWarning] = useState<string | null>(null);
-  const [createMeetingError, setCreateMeetingError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
@@ -239,14 +244,25 @@ export default function LeadTable({
     const statusParam = searchParams.get("status");
     
     if (q || statusParam) {
+      // Syncing local state from the URL (an external system) is exactly
+      // what an effect is for — this only ever runs once, right after a
+      // navigation that carried these query params.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (q) setSearch(q);
       if (statusParam) setFilterStatus(statusParam);
-      
+
       // Clean the URL immediately so refreshing doesn't keep the filters
       router.replace(window.location.pathname, { scroll: false });
     }
   }, [searchParams, router]);
   const [dateFilter, setDateFilter] = useState<DateRangeValue>({ preset: "ALL" });
+
+  const [toast, setToast] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
+
+  const showToast = (text: string, type: 'error' | 'success' = 'error') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 4000);
+  };
 
   // --- serverPaginate mode: this component fetches its own page of leads
   // from /api/leads instead of relying on the `leads` prop. Kept entirely
@@ -271,6 +287,11 @@ export default function LeadTable({
   // Reset to page 1 whenever a filter changes (not when just the page itself changes).
   useEffect(() => {
     if (!serverPaginate) return;
+    // This resets pagination in response to filter inputs changing, not a
+    // value derived purely from props/state during render — a plain
+    // "setState during render" couldn't replace it here, since it must run
+    // only on filter changes, not on every render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSvPage(1);
   }, [svSearch, filterStatus, filterAssignee, dateFilter, serverPaginate]);
 
@@ -306,6 +327,9 @@ export default function LeadTable({
 
   useEffect(() => {
     if (!serverPaginate) return;
+    // Fetching a page from the API and syncing it into state — the
+    // canonical "synchronize with an external system" effect use.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchServerPage();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverPaginate, svPage, svSearch, filterStatus, filterAssignee, dateFilter, assignedToId]);
@@ -331,6 +355,8 @@ export default function LeadTable({
 
   useEffect(() => {
     if (!serverPaginate) return;
+    // Same as above: fetching external data and syncing it into state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchServerCounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverPaginate, svSearch, filterAssignee, dateFilter, assignedToId]);
@@ -343,13 +369,6 @@ export default function LeadTable({
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [newLead, setNewLead] = useState({ name: "", phone: "", company: "", need: "" });
-
-  const [toast, setToast] = useState<{ text: string, type: 'error' | 'success' } | null>(null);
-
-  const showToast = (text: string, type: 'error' | 'success' = 'error') => {
-    setToast({ text, type });
-    setTimeout(() => setToast(null), 4000);
-  };
 
   async function call(url: string, method: string, body?: any) {
     setBusy(true);
@@ -380,7 +399,6 @@ export default function LeadTable({
 
   async function handleCreateMeeting(leadId: string) {
     setCreateMeetingLoadingFor(leadId);
-    setCreateMeetingError(null);
     try {
       const res = await fetch(`/api/leads/${leadId}/meeting/create-link`, {
         method: "POST",
@@ -396,7 +414,6 @@ export default function LeadTable({
       if (serverPaginate) refetchCurrentPage();
       else router.refresh();
     } catch (e: any) {
-      setCreateMeetingError(e.message ?? "Failed to create the meeting");
       showToast(e.message ?? "Failed to create the meeting", "error");
     } finally {
       setCreateMeetingLoadingFor(null);
@@ -683,7 +700,6 @@ export default function LeadTable({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-5">
           {displayLeads.map((lead) => {
             const latestActivity = lead.activities?.[0];
-            const isSelected = openId === lead.id;
             const avatarColor = getAvatarColor(lead.id);
 
             return (
@@ -1154,6 +1170,15 @@ export function LeadActions({
   onStatus,
   onTier,
   onFollowUp,
+  // FLAGGED (not dead code to remove): the parent already wires this up to
+  // a working PATCH /api/leads/[id]/followup call (backend fully supports
+  // marking a follow-up complete/incomplete), but there's no UI here yet —
+  // no checkbox/button on a pending follow-up — that actually calls it.
+  // `pendingFollowUps` further down is the other half of this: a computed
+  // list of incomplete follow-ups that's never rendered. Looks like a
+  // "pending follow-ups with a complete checkbox" section was planned for
+  // this modal and never built.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onCompleteFollowUp,
   onMeeting,
   onMeetingUpdate,
@@ -1190,6 +1215,10 @@ export function LeadActions({
   const [meetingNotes, setMeetingNotes] = useState("");
   const [meetingResultNotes, setMeetingResultNotes] = useState("");
   const [selectedSales, setSelectedSales] = useState("");
+  // FLAGGED (not dead code to remove): declared but no toggle button or
+  // conditional render anywhere uses this — looks like a planned
+  // "show meeting/status history" section that was never wired up.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [showHistory, setShowHistory] = useState(false);
   const [saved, setSaved] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -1215,9 +1244,18 @@ export function LeadActions({
   });
 
   const latestMeeting = lead.meetings?.[0];
+  // FLAGGED (not dead code to remove): meetingResult below (its sibling
+  // field) is read and submitted via onMeetingUpdate elsewhere in this
+  // file, but meetingStatus itself is never displayed or sent anywhere —
+  // see MEETING_STATUS_OPTIONS near the top of this file, which exists
+  // for exactly this and is equally unused.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [meetingStatus, setMeetingStatus] = useState(latestMeeting?.status ?? "SCHEDULED");
   const [meetingResult, setMeetingResult] = useState(latestMeeting?.result ?? "");
 
+  // FLAGGED (not dead code to remove): computed but never rendered — the
+  // other half of the onCompleteFollowUp gap above (see its comment).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const pendingFollowUps = (lead.followUps ?? []).filter((f) => !f.isCompleted);
 
   const [onlineSalesIds, setOnlineSalesIds] = useState<string[]>([]);
@@ -1424,7 +1462,7 @@ export function LeadActions({
                   }
                   setSaved(true);
                   setTimeout(() => setSaved(false), 2000);
-                } catch (e) {
+                } catch {
                   // error handled by call function
                 }
               }}
@@ -1503,7 +1541,7 @@ export function LeadActions({
                   setFollowUpNotes("");
                   setSaved(true);
                   setTimeout(() => setSaved(false), 2000);
-                } catch (e) {
+                } catch {
                   // handle
                 }
               }}
@@ -1545,7 +1583,7 @@ export function LeadActions({
                 setTimeout(() => {
                   setSaved(false);
                 }, 2000);
-              } catch (e) {
+              } catch {
                 // handle error
               }
             }}
@@ -1597,7 +1635,7 @@ export function LeadActions({
                   setSaved(true);
                   setTimeout(() => setSaved(false), 2000);
                 }
-              } catch (e) {
+              } catch {
                 // handle error
               } finally {
                 setUploading(false);
@@ -1627,6 +1665,11 @@ export function LeadActions({
                 // Note: <option> can only hold plain text, so this is a text label, not a colored dot.
                 let statusLabel = onlineSalesIds.includes(s.id) ? "Online now" : "";
                 if (!statusLabel && s.lastActiveAt) {
+                  // Date.now() during render is flagged as impure by React
+                  // Compiler; a fully pure version would need a
+                  // ticking-clock-in-state just for this "recently active"
+                  // text label, which isn't worth it here.
+                  // eslint-disable-next-line react-hooks/purity
                   const diff = (Date.now() - new Date(s.lastActiveAt).getTime()) / 1000 / 60;
                   if (diff < 60) statusLabel = "Recently active";
                 }
@@ -1709,7 +1752,7 @@ export function LeadActions({
                 setMeetingNotes("");
                 setMeetingResultNotes("");
                 setSelectedSales("");
-              } catch(e) {}
+              } catch {}
             }}
             className={`w-full text-sm py-3 mt-4 transition-colors ${saved ? 'bg-emerald-500 text-white rounded-xl shadow-lg font-semibold' : 'btn-primary'}`}
           >

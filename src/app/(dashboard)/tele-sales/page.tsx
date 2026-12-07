@@ -5,7 +5,6 @@ import { prisma } from "@/lib/prisma";
 import DashboardShell from "@/components/DashboardShell";
 import StatCard from "@/components/StatCard";
 import { User, Pin, Clock, CheckCircle2 } from "lucide-react";
-import LeadTable from "@/components/LeadTable";
 
 
 import TeleSalesClient from "./TeleSalesClient";

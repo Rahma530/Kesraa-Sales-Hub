@@ -75,9 +75,13 @@ export default function ChatBox() {
   const [pinnedChats, setPinnedChats] = useState<string[]>([]);
 
   useEffect(() => {
+    // localStorage isn't available during SSR, so hydrating this piece of
+    // state has to happen in an effect after mount — there's no way to do
+    // it synchronously during render without a server/client mismatch.
     const savedPins = localStorage.getItem("pinnedChats");
     if (savedPins) {
-      try { setPinnedChats(JSON.parse(savedPins)); } catch (e) {}
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      try { setPinnedChats(JSON.parse(savedPins)); } catch {}
     }
   }, []);
 
@@ -112,43 +116,6 @@ export default function ChatBox() {
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      if (!selectedChat) fetchConversations();
-      else fetchMessages();
-      
-      const interval = setInterval(() => {
-        if (!selectedChat) fetchConversations();
-        else fetchMessages();
-      }, 5000);
-      return () => clearInterval(interval);
-    }
-  }, [isOpen, selectedChat]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, selectedChat]);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // Cleanup audio timer
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (mediaRecorderRef.current && isRecording) {
-        mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
-      }
-    };
-  }, [isRecording]);
 
   const fetchConversations = async () => {
     try {
@@ -228,6 +195,47 @@ export default function ChatBox() {
     }
   };
 
+  useEffect(() => {
+    if (isOpen) {
+      // Polling an external system (the chat API) and syncing the result
+      // into state is exactly what effects are for — this isn't a
+      // derived-state calculation that could instead run during render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (!selectedChat) fetchConversations();
+      else fetchMessages();
+
+      const interval = setInterval(() => {
+        if (!selectedChat) fetchConversations();
+        else fetchMessages();
+      }, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [isOpen, selectedChat]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, selectedChat]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Cleanup audio timer
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (mediaRecorderRef.current && isRecording) {
+        mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [isRecording]);
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -237,6 +245,11 @@ export default function ChatBox() {
 
   const isOnline = (lastActive: string | null) => {
     if (!lastActive) return false;
+    // Reads Date.now() during render, which React Compiler flags as
+    // impure. A strictly pure version would need a ticking-clock-in-state
+    // pattern just to show an "online" dot that's only ever off by a few
+    // seconds either way — not worth the added complexity for this.
+    // eslint-disable-next-line react-hooks/purity
     const diff = Date.now() - new Date(lastActive).getTime();
     return diff < 3 * 60 * 1000; // 3 minutes
   };
@@ -541,7 +554,7 @@ export default function ChatBox() {
                           setConversations(data.conversations || []);
                         }
                       }
-                    } catch (e) {}
+                    } catch {}
                     setIsLoading(false);
                   }}
                   disabled={isLoading}

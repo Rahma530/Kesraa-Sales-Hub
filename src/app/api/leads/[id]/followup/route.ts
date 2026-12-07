@@ -41,9 +41,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       data: {
         leadId: params.id,
         createdById: session.user.id,
-        // @ts-ignore (Prisma types might be cached in VS Code, but DB schema is updated)
         scheduledDate: parsed.data.scheduledDate ? new Date(parsed.data.scheduledDate) : undefined,
-        // @ts-ignore
         notes: parsed.data.notes,
         details: parsed.data.details,
       },

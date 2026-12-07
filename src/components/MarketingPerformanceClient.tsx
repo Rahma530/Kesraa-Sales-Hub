@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import {
   CycleFields,
@@ -127,15 +127,6 @@ export default function MarketingPerformanceClient({
   const current = currentIndex >= 0 ? effectiveCycles[currentIndex] : null;
   const previous = currentIndex > 0 ? effectiveCycles[currentIndex - 1] : null;
   const history = currentIndex >= 0 ? effectiveCycles.slice(0, currentIndex) : [];
-
-  async function refetchAll() {
-    const [cyclesRes, paymentsRes] = await Promise.all([
-      fetch("/api/admin/marketing/cycles"),
-      fetch("/api/admin/marketing/payments"),
-    ]);
-    if (cyclesRes.ok) setCycles((await cyclesRes.json()).cycles);
-    if (paymentsRes.ok) setPayments((await paymentsRes.json()).payments);
-  }
 
   return (
     <div dir="rtl">
@@ -511,7 +502,7 @@ function LeadPicker({
     Array<{ id: string; name: string; phone: string; assignedTo: { id: string; role: string } | null }>
   >([]);
   const [open, setOpen] = useState(false);
-  let debounceTimer: ReturnType<typeof setTimeout>;
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   async function search(q: string) {
     if (!q.trim()) {
@@ -542,8 +533,8 @@ function LeadPicker({
           setQuery(q);
           onChange({ leadId: null, clientName: q });
           setOpen(true);
-          clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(() => search(q), 300);
+          clearTimeout(debounceTimerRef.current);
+          debounceTimerRef.current = setTimeout(() => search(q), 300);
         }}
         onFocus={() => setOpen(true)}
         placeholder="اكتب اسم العميل أو دوّر على Lead موجود"
@@ -763,9 +754,46 @@ function PaymentsTab({
   );
 }
 
+type RepRow = { name: string; count: number; amount: number };
+
+// Hoisted to module scope: a component defined inside TeamTab's render
+// body would be torn down and recreated on every re-render. It's pure
+// (props in, markup out, no closure over TeamTab's locals — `fmt` below
+// is module-level), so there's no reason for it to live inside the
+// component at all.
+function RepTable({ title, rows }: { title: string; rows: RepRow[] }) {
+  return (
+    <div className="glass-panel overflow-x-auto p-5">
+      <h2 className="mb-3 text-sm font-semibold text-white">{title}</h2>
+      <table className="w-full min-w-[420px] text-sm">
+        <thead>
+          <tr className="text-slate-400">
+            <th className="p-2 text-start">الاسم</th>
+            <th className="p-2 text-start">دفعات</th>
+            <th className="p-2 text-start">المبلغ</th>
+            <th className="p-2 text-start">متوسط</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr><td colSpan={4} className="p-3 text-center text-xs text-slate-500">مفيش دفعات مرتبطة لسه.</td></tr>
+          ) : rows.map((r) => (
+            <tr key={r.name} className="border-t border-white/5">
+              <td className="p-2">{r.name}</td>
+              <td className="p-2">{r.count}</td>
+              <td className="p-2">{fmt(r.amount)}</td>
+              <td className="p-2">{fmt(r.amount / r.count)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function TeamTab({ payments }: { payments: PaymentRow[] }) {
-  function aggregate(key: "salesRep" | "teleRep") {
-    const map = new Map<string, { name: string; count: number; amount: number }>();
+  function aggregate(key: "salesRep" | "teleRep"): RepRow[] {
+    const map = new Map<string, RepRow>();
     for (const p of payments) {
       const rep = p[key];
       if (!rep) continue;
@@ -779,36 +807,6 @@ function TeamTab({ payments }: { payments: PaymentRow[] }) {
 
   const salesRows = aggregate("salesRep");
   const teleRows = aggregate("teleRep");
-
-  function RepTable({ title, rows }: { title: string; rows: ReturnType<typeof aggregate> }) {
-    return (
-      <div className="glass-panel overflow-x-auto p-5">
-        <h2 className="mb-3 text-sm font-semibold text-white">{title}</h2>
-        <table className="w-full min-w-[420px] text-sm">
-          <thead>
-            <tr className="text-slate-400">
-              <th className="p-2 text-start">الاسم</th>
-              <th className="p-2 text-start">دفعات</th>
-              <th className="p-2 text-start">المبلغ</th>
-              <th className="p-2 text-start">متوسط</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr><td colSpan={4} className="p-3 text-center text-xs text-slate-500">مفيش دفعات مرتبطة لسه.</td></tr>
-            ) : rows.map((r) => (
-              <tr key={r.name} className="border-t border-white/5">
-                <td className="p-2">{r.name}</td>
-                <td className="p-2">{r.count}</td>
-                <td className="p-2">{fmt(r.amount)}</td>
-                <td className="p-2">{fmt(r.amount / r.count)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
 
   return (
     <div>

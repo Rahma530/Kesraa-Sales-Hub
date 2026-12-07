@@ -39,49 +39,6 @@ export default function NotificationBell() {
   // something genuinely changed. So the 10s poll now hits a lightweight
   // /count endpoint (a fast indexed COUNT, no row data), and only triggers
   // a full fetchNotifications() when the number actually goes up.
-  useEffect(() => {
-    fetchNotifications(); // once, so the dropdown has content if opened immediately
-    checkUnreadCount();
-    // The 10s poll stays as-is — it's already cheap (a single indexed
-    // COUNT), and it's what keeps this working unchanged if the stream
-    // below ever can't connect or drops (a proxy timing out an idle
-    // connection, a network blip, the server restarting). The stream is
-    // purely additive: it just means most updates arrive in under a
-    // second instead of waiting for the next poll tick.
-    const interval = setInterval(checkUnreadCount, 10000);
-    const handleRefresh = () => fetchNotifications();
-    window.addEventListener("refreshNotifications", handleRefresh);
-
-    // Real-time push: a content-free "something changed" ping is all this
-    // ever sends (see src/app/api/notifications/stream/route.ts) — on
-    // receiving one we just run the exact same checkUnreadCount() the poll
-    // already uses, so there's no separate/duplicate code path to keep in
-    // sync, and nothing to show that isn't genuinely in the database.
-    const stream = new EventSource("/api/notifications/stream");
-    stream.onmessage = () => checkUnreadCount();
-    // onerror fires on a dropped connection too (not just a hard failure);
-    // EventSource retries on its own, so there's nothing to do here beyond
-    // not letting an unhandled-looking error confuse debugging — the 10s
-    // poll above keeps the feature working regardless.
-    stream.onerror = () => {};
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("refreshNotifications", handleRefresh);
-      stream.close();
-    };
-  }, []);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   const checkUnreadCount = async () => {
     try {
       const res = await fetch(`/api/notifications/count?t=${new Date().getTime()}`);
@@ -127,6 +84,53 @@ export default function NotificationBell() {
       console.error(e);
     }
   };
+
+  useEffect(() => {
+    // Calling these on mount syncs this component's state with the
+    // external notifications API — a genuine effect use, not something
+    // that could be computed during render.
+    fetchNotifications(); // once, so the dropdown has content if opened immediately
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    checkUnreadCount();
+    // The 10s poll stays as-is — it's already cheap (a single indexed
+    // COUNT), and it's what keeps this working unchanged if the stream
+    // below ever can't connect or drops (a proxy timing out an idle
+    // connection, a network blip, the server restarting). The stream is
+    // purely additive: it just means most updates arrive in under a
+    // second instead of waiting for the next poll tick.
+    const interval = setInterval(checkUnreadCount, 10000);
+    const handleRefresh = () => fetchNotifications();
+    window.addEventListener("refreshNotifications", handleRefresh);
+
+    // Real-time push: a content-free "something changed" ping is all this
+    // ever sends (see src/app/api/notifications/stream/route.ts) — on
+    // receiving one we just run the exact same checkUnreadCount() the poll
+    // already uses, so there's no separate/duplicate code path to keep in
+    // sync, and nothing to show that isn't genuinely in the database.
+    const stream = new EventSource("/api/notifications/stream");
+    stream.onmessage = () => checkUnreadCount();
+    // onerror fires on a dropped connection too (not just a hard failure);
+    // EventSource retries on its own, so there's nothing to do here beyond
+    // not letting an unhandled-looking error confuse debugging — the 10s
+    // poll above keeps the feature working regardless.
+    stream.onerror = () => {};
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("refreshNotifications", handleRefresh);
+      stream.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleNotificationClick = async (notif: AppNotification) => {
     if (!notif.isRead) {

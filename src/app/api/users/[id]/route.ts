@@ -155,7 +155,7 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
     // Delete user from DB
     await prisma.user.delete({ where: { id: params.id } });
     return NextResponse.json({ success: true });
-  } catch (e: any) {
+  } catch {
     // Handling foreign key constraint failure
     return NextResponse.json({ error: "This employee cannot be deleted because they have leads or activities recorded under their name. Deactivate the account instead of deleting it." }, { status: 400 });
   }
