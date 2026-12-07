@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, FileSpreadsheet, Trash2 } from "lucide-react";
+import { getErrorMessage } from "@/lib/errors";
 
 type Batch = {
   id: string;
@@ -13,7 +14,7 @@ type Batch = {
   _count: { leads: number };
 };
 
-export default function SheetsClient({ initialBatches }: { initialBatches: any[] }) {
+export default function SheetsClient({ initialBatches }: { initialBatches: Batch[] }) {
   const router = useRouter();
   const [batches, setBatches] = useState<Batch[]>(initialBatches);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -33,8 +34,8 @@ export default function SheetsClient({ initialBatches }: { initialBatches: any[]
         setBatches(batches.filter(b => b.id !== id));
         router.refresh();
         showAlert("Success", "The sheet and its leads were deleted successfully.");
-      } catch (e: any) {
-        showAlert("Error", "An error occurred while deleting: " + e.message);
+      } catch (e) {
+        showAlert("Error", "An error occurred while deleting: " + getErrorMessage(e));
       } finally {
         setDeletingId(null);
       }

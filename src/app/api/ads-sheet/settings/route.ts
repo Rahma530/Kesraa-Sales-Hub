@@ -5,6 +5,7 @@ import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { extractSpreadsheetId } from "@/lib/google-sheets";
 import { z } from "zod";
+import { getErrorMessage } from "@/lib/errors";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -36,8 +37,8 @@ export async function PUT(req: NextRequest) {
   // only showing up later when Sync Now fails.
   try {
     extractSpreadsheetId(parsed.data.sheetUrl);
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 400 });
+  } catch (e) {
+    return NextResponse.json({ error: getErrorMessage(e) }, { status: 400 });
   }
 
   const config = await prisma.adsSheetConfig.upsert({

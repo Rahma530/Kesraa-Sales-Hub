@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getErrorMessage } from "@/lib/errors";
 
 // Returns the progress of a large upload being processed in the background — the UI polls
 // this every few seconds until status becomes DONE or FAILED.
@@ -54,8 +55,8 @@ export async function DELETE(req: NextRequest, props: { params: Promise<{ id: st
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Delete batch error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

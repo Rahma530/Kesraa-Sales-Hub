@@ -95,14 +95,16 @@ function normalizeHeader(h: string) {
 // تطابق أسماء أعمدة الـ Ads Sheet (زي ما هي في شيت الإعلانات الحالي) مع
 // الحقول اللي بنخزنها. مكتوبة lowercase لإن normalizeHeader بتحول الهيدر
 // الأصلي لـ lowercase قبل المقارنة.
-const HEADER_MAP: Record<string, keyof AdsSheetLeadRow> = {
+type LeadField = keyof AdsSheetLeadRow | "_link";
+
+const HEADER_MAP: Record<string, LeadField> = {
   "customer name": "name",
   "phone number": "phone",
   "comment": "need",
   "link/url": "_link", // معالجة خاصة تحت (محتاج نعرف store ولا social)
   "source": "acquisitionType",
   "platform": "platform",
-} as any;
+};
 
 function classifyLink(url: string): "storeUrl" | "socialMediaUrl" {
   const lower = url.toLowerCase();
@@ -134,7 +136,7 @@ export function mapSheetRowsToLeads(rows: string[][]): AdsSheetLeadRow[] {
       const field = HEADER_MAP[header];
       const value = row[i]?.trim();
       if (!field || !value) return;
-      (lead as any)[field] = value;
+      lead[field] = value;
     });
 
     if (!lead.name || !lead.phone) continue; // صف ناقص بيانات أساسية — متجاهله

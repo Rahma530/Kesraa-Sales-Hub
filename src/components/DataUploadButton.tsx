@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UploadCloud } from "lucide-react";
+import { getErrorMessage } from "@/lib/errors";
 
 export default function DataUploadButton() {
   const router = useRouter();
@@ -21,18 +22,22 @@ export default function DataUploadButton() {
       const formData = new FormData();
       formData.append("file", file);
       const res = await fetch("/api/data/upload", { method: "POST", body: formData });
-      const data = await res.json();
+      const data: {
+        error?: string;
+        matchedSheets: { employeeName: string; inserted: number }[];
+        unmatchedSheets: string[];
+      } = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Upload failed");
 
-      const insertedTotal = data.matchedSheets.reduce((s: number, m: any) => s + m.inserted, 0);
-      const matchedNames = data.matchedSheets.map((m: any) => `${m.employeeName} (${m.inserted})`).join(", ");
+      const insertedTotal = data.matchedSheets.reduce((s, m) => s + m.inserted, 0);
+      const matchedNames = data.matchedSheets.map((m) => `${m.employeeName} (${m.inserted})`).join(", ");
       const unmatched = data.unmatchedSheets.length
         ? ` — sheet(s) with no matching employee name, skipped: ${data.unmatchedSheets.join(", ")}`
         : "";
       setResult(`${insertedTotal} row(s) imported${matchedNames ? ` — ${matchedNames}` : ""}${unmatched}`);
       router.refresh();
-    } catch (e: any) {
-      setResult(`Error: ${e.message}`);
+    } catch (e) {
+      setResult(`Error: ${getErrorMessage(e)}`);
     } finally {
       setBusy(false);
     }

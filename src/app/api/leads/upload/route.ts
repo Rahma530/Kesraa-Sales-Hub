@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   }
 
   const text = await file.text();
-  const parsed = Papa.parse(text, {
+  const parsed = Papa.parse<unknown>(text, {
     header: true,
     skipEmptyLines: true,
     transformHeader: normalizeHeader,
@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
   const validRows: z.infer<typeof rowSchema>[] = [];
   const invalidRows: { row: number; error: string }[] = [];
 
-  (parsed.data as any[]).forEach((row, i) => {
+  parsed.data.forEach((row, i) => {
     const result = rowSchema.safeParse(row);
     if (result.success) {
       validRows.push(result.data);
@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
   }));
 
   if (notificationsToCreate.length > 0) {
-    await (prisma as any).notification.createMany({ data: notificationsToCreate });
+    await prisma.notification.createMany({ data: notificationsToCreate });
   }
 
   return NextResponse.json({

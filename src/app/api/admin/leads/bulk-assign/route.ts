@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { buildAdminFilterWhere } from "@/lib/lead-scope";
+import { getErrorMessage } from "@/lib/errors";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -40,13 +42,13 @@ export async function POST(req: NextRequest) {
       }
 
       // Distribute leads evenly using round-robin logic
-      const updates: any[] = [];
-      const activitiesToCreate: any[] = [];
-      const notificationsToCreate: any[] = [];
+      const updates: Prisma.PrismaPromise<unknown>[] = [];
+      const activitiesToCreate: Prisma.ActivityCreateManyInput[] = [];
+      const notificationsToCreate: Prisma.NotificationCreateManyInput[] = [];
 
       teleSalesEmployees.forEach((emp, index) => {
         // Get leads for this specific employee
-        const assignedLeadIds = leadIds.filter((_: any, i: number) => i % teleSalesEmployees.length === index);
+        const assignedLeadIds = leadIds.filter((_, i) => i % teleSalesEmployees.length === index);
         if (assignedLeadIds.length === 0) return;
         
         updates.push(prisma.lead.updateMany({
@@ -93,7 +95,7 @@ export async function POST(req: NextRequest) {
     }
 
     // If assigned to SALES, we might want to change status to TRANSFERRED_TO_SALES
-    const updateData: any = {
+    const updateData: Prisma.LeadUncheckedUpdateManyInput = {
       assignedToId: employeeId,
       currentStage: employee.role,
     };
@@ -129,8 +131,8 @@ export async function POST(req: NextRequest) {
     await prisma.$transaction(updates);
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Bulk assign error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

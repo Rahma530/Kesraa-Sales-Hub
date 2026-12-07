@@ -38,7 +38,7 @@ export default async function AdminDataPage() {
           </div>
           <DataUploadButton />
         </div>
-        <AdminDataClient initialRows={rows as any} teleSalesTeam={teleSalesTeam} />
+        <AdminDataClient initialRows={rows} teleSalesTeam={teleSalesTeam} />
       </div>
     </DashboardShell>
   );

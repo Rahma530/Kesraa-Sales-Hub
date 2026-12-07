@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { cycleMonthForDate } from "@/lib/marketing-performance";
 import { z } from "zod";
 
@@ -92,10 +93,10 @@ export async function POST(req: NextRequest) {
       },
     });
     return NextResponse.json({ payment });
-  } catch (error: any) {
+  } catch (error) {
     // Prisma foreign-key violation — the given leadId/salesRepId/teleRepId
     // doesn't actually exist (e.g. a stale dropdown on an old page load).
-    if (error?.code === "P2003") {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
       return NextResponse.json({ error: "One of the selected records no longer exists. Refresh and try again." }, { status: 400 });
     }
     console.error("Create marketing payment error:", error);

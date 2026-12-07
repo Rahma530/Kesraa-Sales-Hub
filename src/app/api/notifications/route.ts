@@ -21,7 +21,7 @@ export async function GET() {
     // turning a lightweight poll into a multi-second, multi-megabyte
     // request on every single cycle. 50 is far more than a notification
     // dropdown ever needs to show at once.
-    const dbNotifs = await (prisma as any).notification.findMany({
+    const dbNotifs = await prisma.notification.findMany({
       where: { userId, isRead: false },
       orderBy: { createdAt: "desc" },
       take: 50,

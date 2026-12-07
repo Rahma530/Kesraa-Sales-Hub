@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { buildAdminFilterWhere } from "@/lib/lead-scope";
+import { getErrorMessage } from "@/lib/errors";
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -34,8 +35,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, count: leadIds.length });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Bulk delete error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }

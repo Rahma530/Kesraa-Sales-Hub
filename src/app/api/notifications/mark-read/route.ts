@@ -13,7 +13,7 @@ export async function POST(req: Request) {
     if (!id) return NextResponse.json({ error: "ID required" }, { status: 400 });
 
     if (!id.startsWith("followup-")) {
-      await (prisma as any).notification.updateMany({
+      await prisma.notification.updateMany({
         where: { id, userId: session.user.id },
         data: { isRead: true },
       });

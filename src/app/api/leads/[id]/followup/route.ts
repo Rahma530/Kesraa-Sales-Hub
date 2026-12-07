@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { can, isManagementRole } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { getErrorMessage } from "@/lib/errors";
 
 const schema = z.object({
   scheduledDate: z.string().datetime().optional(), // ISO string from the frontend
@@ -74,9 +75,9 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     ]);
 
     return NextResponse.json({ success: true, followUp });
-  } catch (error: any) {
+  } catch (error) {
     console.error("FollowUp Error:", error);
-    return NextResponse.json({ error: error.message || "Internal Error" }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error, "Internal Error") }, { status: 500 });
   }
 }
 

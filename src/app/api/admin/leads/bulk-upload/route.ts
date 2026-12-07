@@ -4,6 +4,22 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { LeadSource } from "@/lib/enums";
 import { distributeLeads, BACKGROUND_PROCESSING_THRESHOLD } from "@/lib/lead-distribution";
+import { getErrorMessage } from "@/lib/errors";
+
+// Shape of one row in the client-supplied `leads` array — this endpoint
+// takes already-parsed JSON (not a raw file, unlike /api/leads/upload),
+// typically from a "paste a sheet" flow, so every field arrives as
+// whatever the client happened to send; every field is read defensively
+// below (String(l.field || "")) regardless of this type.
+interface RawLeadRow {
+  name?: string;
+  phone?: string;
+  email?: string;
+  company?: string;
+  need?: string;
+  storeUrl?: string;
+  socialMediaUrl?: string;
+}
 
 // The main bug here used to be: the old code did a direct `createMany` with
 // no automatic distribution and no notifications — so a lead got saved
@@ -31,7 +47,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid data format" }, { status: 400 });
     }
 
-    const normalizedLeads = leads.map((l: any) => ({
+    const normalizedLeads = (leads as RawLeadRow[]).map((l) => ({
       name: String(l.name || "").trim(),
       phone: String(l.phone || "").trim(),
       email: l.email ? String(l.email).trim() : undefined,
@@ -95,11 +111,11 @@ export async function POST(req: NextRequest) {
           },
         });
       })
-      .catch(async (error: any) => {
+      .catch(async (error: unknown) => {
         console.error("Background bulk-upload error:", error);
         await prisma.uploadBatch.update({
           where: { id: batch.id },
-          data: { status: "FAILED", errorMessage: String(error?.message || error) },
+          data: { status: "FAILED", errorMessage: getErrorMessage(error) },
         });
         await prisma.notification.create({
           data: {
@@ -119,9 +135,9 @@ export async function POST(req: NextRequest) {
       totalLeads: normalizedLeads.length,
       message: "The file is large, distribution is in progress in the background. You can track progress from the sheets list.",
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Bulk upload error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
 

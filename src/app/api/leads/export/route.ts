@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { buildLeadScopeWhere, applyDateFilter } from "@/lib/lead-scope";
 
 // Tele-Sales `status` labels — mirrors LeadTable's STATUS_LABELS_FOR_SELECT.
@@ -55,7 +56,7 @@ export async function GET(req: NextRequest) {
   const view = searchParams.get("view") === "sales" ? "sales" : "telesales";
 
   const scopeWhere = buildLeadScopeWhere(session.user);
-  const andConditions: any[] = [scopeWhere];
+  const andConditions: Prisma.LeadWhereInput[] = [scopeWhere];
 
   if (status && status !== "ALL") {
     if (status === "UNASSIGNED") andConditions.push({ assignedToId: null });
@@ -74,7 +75,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  let where: any = { AND: andConditions };
+  let where: Prisma.LeadWhereInput = { AND: andConditions };
   where = applyDateFilter(where, { preset: datePreset, from: dateFrom, to: dateTo });
 
   // Defensive cap — this is a one-shot export of everything matching the

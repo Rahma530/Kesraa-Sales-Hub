@@ -5,7 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import DashboardShell from "@/components/DashboardShell";
-import MarketingPerformanceClient from "@/components/MarketingPerformanceClient";
+import MarketingPerformanceClient, { type PaymentRow } from "@/components/MarketingPerformanceClient";
 
 export default async function MarketingPerformancePage() {
   const session = await getServerSession(authOptions);
@@ -39,7 +39,12 @@ export default async function MarketingPerformancePage() {
     <DashboardShell title="أداء التسويق والمبيعات">
       <MarketingPerformanceClient
         initialCycles={cycles}
-        initialPayments={payments.map((p: any) => ({ ...p, date: p.date.toISOString() }))}
+        initialPayments={payments.map((p) => ({
+          ...p,
+          date: p.date.toISOString(),
+          source: p.source as PaymentRow["source"],
+          paymentType: p.paymentType as PaymentRow["paymentType"],
+        }))}
         salesReps={salesReps}
         teleReps={teleReps}
       />

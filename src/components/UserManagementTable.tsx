@@ -3,6 +3,7 @@
 import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Download, Settings, FileText, XCircle, Ban, Copy, Link2, Clock, Send } from "lucide-react";
+import { getErrorMessage } from "@/lib/errors";
 
 export interface UserRow {
   id: string;
@@ -15,6 +16,16 @@ export interface UserRow {
   createdAt: string;
   needsActivation?: boolean;
   _count: { assignedLeads: number };
+}
+
+export interface UserPatchBody {
+  name?: string;
+  username?: string;
+  email?: string;
+  phone?: string;
+  role?: string;
+  newPassword?: string;
+  isActive?: boolean;
 }
 
 const ROLE_OPTIONS = [
@@ -80,7 +91,7 @@ export default function UserManagementTable({
     u.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  async function patchUser(id: string, body: any) {
+  async function patchUser(id: string, body: UserPatchBody) {
     setBusy(true);
     try {
       const res = await fetch(`/api/users/${id}`, {
@@ -91,8 +102,8 @@ export default function UserManagementTable({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "An error occurred");
       router.refresh();
-    } catch (e: any) {
-      showToast(e.message);
+    } catch (e) {
+      showToast(getErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -110,8 +121,8 @@ export default function UserManagementTable({
       if (!res.ok) throw new Error(data.error ?? "An error occurred while deleting");
       setMenuOpenId(null);
       router.refresh();
-    } catch (e: any) {
-      showToast(e.message);
+    } catch (e) {
+      showToast(getErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -131,8 +142,8 @@ export default function UserManagementTable({
       setNewUser({ name: "", username: "", email: "", phone: "", role: "TELE_SALES" });
       setCreatedInviteLink(data.inviteLink ?? null);
       router.refresh();
-    } catch (e: any) {
-      setCreateError(e.message);
+    } catch (e) {
+      setCreateError(getErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -152,8 +163,8 @@ export default function UserManagementTable({
       if (!res.ok) throw new Error(data.error ?? "An error occurred");
       setResendLinkFor({ id, link: data.inviteLink });
       setMenuOpenId(null);
-    } catch (e: any) {
-      showToast(e.message);
+    } catch (e) {
+      showToast(getErrorMessage(e));
     } finally {
       setResendingId(null);
     }
@@ -184,8 +195,8 @@ export default function UserManagementTable({
       setUploadInviteLinks(data.insertedUsers ?? []);
       router.refresh();
       setFile(null);
-    } catch (e: any) {
-      setUploadResult(`Error: ${e.message}`);
+    } catch (e) {
+      setUploadResult(`Error: ${getErrorMessage(e)}`);
     } finally {
       setBusy(false);
     }
@@ -633,7 +644,7 @@ function UserActions({
   busy: boolean;
   isSelf: boolean;
   isAdmin: boolean;
-  onUpdate: (body: any) => void;
+  onUpdate: (body: UserPatchBody) => void;
 }) {
   const [role, setRole] = useState(user.role);
   const [newPassword, setNewPassword] = useState("");

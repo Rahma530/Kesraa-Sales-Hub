@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 import { distributeLeads } from "@/lib/lead-distribution";
@@ -42,7 +43,7 @@ export async function GET(req: NextRequest) {
   // (rather than reusing top-level `where.OR`) so a search query's OR
   // doesn't clobber the scope's OR.
   const scopeWhere = buildLeadScopeWhere(session.user);
-  const andConditions: any[] = [scopeWhere];
+  const andConditions: Prisma.LeadWhereInput[] = [scopeWhere];
 
   if (status) andConditions.push({ status });
   if (tier) andConditions.push({ tier });
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  let where: any = { AND: andConditions };
+  let where: Prisma.LeadWhereInput = { AND: andConditions };
   where = applyDateFilter(where, { preset: datePreset, from: dateFrom, to: dateTo });
 
   const [leads, total] = await Promise.all([

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Link as LinkIcon, RefreshCw } from "lucide-react";
+import { getErrorMessage } from "@/lib/errors";
 
 type Config = {
   sheetUrl: string;
@@ -31,8 +32,8 @@ export default function AdsLeadsClient({ initialConfig }: { initialConfig: Confi
       if (!res.ok) throw new Error(data.error);
       setConfig(data.config);
       setMessage({ type: "success", text: "The sheet link was saved." });
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message });
+    } catch (e) {
+      setMessage({ type: "error", text: getErrorMessage(e) });
     } finally {
       setSavingLink(false);
     }
@@ -50,8 +51,8 @@ export default function AdsLeadsClient({ initialConfig }: { initialConfig: Confi
         text: `${data.newCount} new lead(s) pulled in and distributed automatically across the Tele-Sales team${data.skippedCount ? `, ${data.skippedCount} already existed and were skipped` : ""}.`,
       });
       router.refresh();
-    } catch (e: any) {
-      setMessage({ type: "error", text: e.message });
+    } catch (e) {
+      setMessage({ type: "error", text: getErrorMessage(e) });
     } finally {
       setSyncing(false);
     }

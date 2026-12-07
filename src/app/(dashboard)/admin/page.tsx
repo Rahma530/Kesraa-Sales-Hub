@@ -213,7 +213,14 @@ export default async function AdminDashboard() {
       <LeadUploadForm canUploadData={can(session!.user.role, "UPLOAD_TELE_SALES_DATA")} />
       <div className="h-6" />
 
-      <AdminTodoList followUps={todayFollowUps} meetings={todayMeetings} />
+      {/* The query above already filters to scheduledDate within today's
+          range, so it can never actually be null here — this non-null
+          assertion just narrows the nullable DB column to match that
+          runtime guarantee. */}
+      <AdminTodoList
+        followUps={todayFollowUps.map((f) => ({ ...f, scheduledDate: f.scheduledDate! }))}
+        meetings={todayMeetings}
+      />
 
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-6">
         <StatCard label="إجمالي الـ Leads" value={totalLeads} icon={<ClipboardList size={18} />} />

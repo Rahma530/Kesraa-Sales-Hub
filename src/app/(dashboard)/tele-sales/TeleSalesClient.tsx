@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import LeadTable from "@/components/LeadTable";
+import LeadTable, { type LeadRow, type SalesOption } from "@/components/LeadTable";
 import TodoList from "@/components/TodoList";
 import LeadUploadForm from "@/components/LeadUploadForm";
 
-export default function TeleSalesClient({ leads, salesTeam }: { leads: any[], salesTeam: any[] }) {
+export default function TeleSalesClient({ leads, salesTeam }: { leads: LeadRow[], salesTeam: SalesOption[] }) {
   const [activeTab, setActiveTab] = useState<"today" | "all" | "transferred">("all");
 
   const today = new Date();
@@ -13,10 +13,11 @@ export default function TeleSalesClient({ leads, salesTeam }: { leads: any[], sa
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
 
-  const todaysLeads = leads.filter(l => 
-    l.followUps?.some((f: any) => 
-      !f.isCompleted && 
-      new Date(f.scheduledDate) >= today && 
+  const todaysLeads = leads.filter(l =>
+    l.followUps?.some((f) =>
+      !f.isCompleted &&
+      f.scheduledDate &&
+      new Date(f.scheduledDate) >= today &&
       new Date(f.scheduledDate) < tomorrow
     ) || l.status === "NEW" // Also show new unhandled leads
   );

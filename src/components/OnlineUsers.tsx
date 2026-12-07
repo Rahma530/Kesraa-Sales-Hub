@@ -27,12 +27,12 @@ export default function OnlineUsers({ currentUserRole }: { currentUserRole?: str
     try {
       const res = await fetch(`/api/users/online?t=${new Date().getTime()}`);
       if (res.ok) {
-        const data = await res.json();
+        const data: { onlineUsers?: OnlineUser[] } = await res.json();
         let fetchedUsers = data.onlineUsers || [];
 
         // If the employee is Tele-Sales, only show online Sales employees (so they know who to transfer leads to)
         if (currentUserRole === "TELE_SALES") {
-          fetchedUsers = fetchedUsers.filter((u: any) => u.role === "SALES");
+          fetchedUsers = fetchedUsers.filter((u) => u.role === "SALES");
         }
 
         setUsers(fetchedUsers);
