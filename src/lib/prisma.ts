@@ -34,7 +34,12 @@ function createPrismaClient() {
         // regenerates a real client and checks it there.
         async create({ args, query }) {
           const result = await query(args);
-          pingUser(result.userId);
+          // `userId` is a required column, but Prisma's generated result
+          // type for an extended query is generic over the `select`/
+          // `include` the caller passed, so it's only ever provably
+          // present here when it was actually selected — guard instead of
+          // assuming, since a future call site could narrow its select.
+          if (result.userId) pingUser(result.userId);
           return result;
         },
         async createMany({ args, query }) {

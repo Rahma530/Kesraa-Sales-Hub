@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   }
 
   const text = await file.text();
-  const parsed = Papa.parse<unknown>(text, {
+  const parsed = Papa.parse<Record<string, unknown>>(text, {
     header: true,
     skipEmptyLines: true,
     transformHeader: normalizeHeader,

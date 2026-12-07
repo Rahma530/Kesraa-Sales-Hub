@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
     }
 
     // If assigned to SALES, we might want to change status to TRANSFERRED_TO_SALES
-    const updateData: Prisma.LeadUpdateManyMutationInput = {
+    const updateData: Prisma.LeadUncheckedUpdateManyInput = {
       assignedToId: employeeId,
       currentStage: employee.role,
     };

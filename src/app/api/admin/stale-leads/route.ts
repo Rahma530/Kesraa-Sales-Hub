@@ -290,7 +290,9 @@ export async function POST() {
         }
 
         rows.push({
-          userId: lead.assignedToId,
+          // candidates was filtered above to leads with a non-null
+          // assignedToId, so this is always a real id here.
+          userId: lead.assignedToId!,
           title: "Reminder: pending new lead",
           message: `Lead "${lead.name}" was assigned to you ${hoursSinceUpload} hours ago and no action has been taken. Please reach out to them.`,
           type: "STALE_TELE_LEAD_ALERT",

@@ -68,7 +68,7 @@ export function buildAdminFilterWhere(filter: {
       ],
     });
   }
-  let where = andConditions.length > 0 ? { AND: andConditions } : {};
+  let where: Prisma.LeadWhereInput = andConditions.length > 0 ? { AND: andConditions } : {};
   where = applyDateFilter(where, { preset: filter.datePreset, from: filter.dateFrom, to: filter.dateTo });
   return where;
 }

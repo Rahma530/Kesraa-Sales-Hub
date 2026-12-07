@@ -19,10 +19,13 @@ type RawActivity = Omit<ActivityRow, "createdAt"> & { createdAt: DateLike };
 
 // What a Prisma `prisma.lead.findMany({ include: {...} })` result looks
 // like, structurally: every LeadRow field, but with the date-bearing ones
-// (top-level and on each relation) still possibly a real Date.
-export type RawLead = Omit<LeadRow, "createdAt" | "updatedAt" | "followUps" | "meetings" | "activities"> & {
+// (top-level and on each relation) still possibly a real Date, and
+// `salesStatus` still possibly null (the DB column is nullable — a lead
+// has no Sales-side status until the Sales owner first sets one).
+export type RawLead = Omit<LeadRow, "createdAt" | "updatedAt" | "followUps" | "meetings" | "activities" | "salesStatus"> & {
   createdAt: DateLike;
   updatedAt: DateLike;
+  salesStatus?: string | null;
   followUps?: RawFollowUp[];
   meetings?: RawMeeting[];
   activities?: RawActivity[];
@@ -33,6 +36,9 @@ export function serializeLead(lead: RawLead): LeadRow {
     ...lead,
     createdAt: toIso(lead.createdAt),
     updatedAt: toIso(lead.updatedAt),
+    // Not yet set by the Sales owner — fall back to the Tele-Sales `status`
+    // so the UI always has something sensible to show in Sales view.
+    salesStatus: lead.salesStatus ?? lead.status,
     followUps: lead.followUps?.map((f) => ({ ...f, scheduledDate: toIso(f.scheduledDate) })),
     meetings: lead.meetings?.map((m) => ({ ...m, scheduledAt: toIso(m.scheduledAt) })),
     activities: lead.activities?.map((a) => ({ ...a, createdAt: toIso(a.createdAt) })),
