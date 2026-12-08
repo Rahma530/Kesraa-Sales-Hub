@@ -41,6 +41,18 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: "10mb",
     },
+    // Turbopack normally runs its webpack-loader/PostCSS child processes
+    // (here: Sentry's valueInjectionLoader) in separate OS processes that
+    // talk back to the main build over a loopback TCP socket
+    // (127.0.0.1:<port>). Hostinger's build container's sandbox/firewall
+    // blocks that local TCP connection outright ("ECONNREFUSED
+    // 127.0.0.1:23125"), which fails the whole build — this isn't a code
+    // bug, it's the same category of restriction as the OS-thread limit
+    // noted above for `typescript.ignoreBuildErrors`. Switching the loader
+    // runtime from child processes to worker threads avoids the TCP step
+    // entirely (same process, no socket), which Next.js's own error message
+    // for this points at directly.
+    turbopackPluginRuntimeStrategy: "workerThreads",
   },
 };
 
