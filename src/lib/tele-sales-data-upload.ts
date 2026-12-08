@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+import { streamXlsxSheets, type XlsxCellValue } from "@/lib/xlsx-stream-reader";
 
 export type DataRow = {
   phone: string;
@@ -65,111 +65,101 @@ function toDate(value: unknown): Date | undefined {
   return undefined;
 }
 
-// Cell values from exceljs can come back as more than plain strings/numbers
-// — a hyperlink cell is `{ text, hyperlink }`, a rich-text cell is
-// `{ richText: [...] }`, a formula cell is `{ formula, result }`. Reduce any
-// of these down to the plain display value our parsing logic expects.
-function plainCellValue(value: unknown): unknown {
-  if (value && typeof value === "object") {
-    if ("result" in value) return (value as { result: unknown }).result;
-    if ("text" in value) return (value as { text: unknown }).text;
-    if ("richText" in value) {
-      return (value as { richText: { text: string }[] }).richText.map((p) => p.text).join("");
-    }
-  }
-  return value;
-}
-
 /**
  * يقرا Workbook فيه sheet/tab منفصل لكل موظفة، ويرجع صفوف كل tab منظمة.
  * بيتجاهل تمامًا أي صف من غير رقم تليفون حقيقي (زي صفوف الأمثلة
  * التوضيحية الموجودة في ملف الاختبار).
  *
- * ملحوظة عن الـ streaming: الأول استخدمت `ExcelJS.stream.xlsx.WorkbookReader`
- * (قراءة صف صف بدل تحميل الملف كامل في الذاكرة) — لكن اكتشفت أثناء
- * الاختبار (CI فشل على Node 20 رغم نجاحه محليًا) إن فيه ثغرة حقيقية غير
- * محلولة في exceljs نفسها (exceljs/exceljs#3064 على GitHub): القارئ ده
- * أحيانًا بيرمي خطأ `Cannot read properties of undefined (reading
- * 'sheets')` بشكل عشوائي (race condition)، وده بالظبط بيحصل مع ملفات
- * مكتوبة بواسطة exceljs نفسها (زي ملف الاختبار اللي بنيته) لأن ترتيب
- * الأجزاء جوه الملف مختلف عن ملفات إكسل الحقيقية. المكتبة مفيهاش إصلاح
- * رسمي للمشكلة دي لحد دلوقتي، فمينفعش نعتمد عليها في كود إنتاجي.
- * رجعت لطريقة exceljs العادية (`workbook.xlsx.load`) اللي بتحمّل الملف
- * كامل في الذاكرة دفعة واحدة — زي الملفين التانيين بالظبط — عشان
- * الموثوقية أهم من توفير الذاكرة هنا، خصوصًا إن حجم ملفات الـ Tele-Sales
- * (صف لكل موظفة) محدود أصلاً ومش متوقع يكبر لدرجة تهدد الذاكرة.
+ * ملحوظة عن الـ streaming: جرّبنا الأول `ExcelJS.stream.xlsx.WorkbookReader`
+ * (قراءة صف صف بدل تحميل الملف كامل في الذاكرة)، لكن اكتشفنا فيها Bug
+ * حقيقي غير محلول في exceljs نفسها (exceljs/exceljs#3064 على GitHub):
+ * القارئ ده أحيانًا بيرمي خطأ عشوائي (race condition) حسب ترتيب أجزاء
+ * الملف الداخلية. وبعدين لقينا إن حتى الطريقة البديلة (`workbook.xlsx.load`
+ * اللي بتحمّل الملف كامل في الذاكرة دفعة واحدة) نفسها مش آمنة لو حجم
+ * الملف وصل لمئات الآلاف من الصفوف — نفس استهلاك الذاكرة بالظبط اللي
+ * كانت المكتبة القديمة xlsx بتعمله.
+ *
+ * عشان كده الدالة دي مش بتستخدم exceljs ولا xlsx خالص لقراءة بيانات
+ * الصفوف — بتستخدم `xlsx-stream-reader.ts`، وهو كود مكتوب هنا بنفسنا
+ * بيقرا ملف الـ .xlsx كـ stream حقيقي (صف بصف، من غير ما يحمّل الملف
+ * كامل أو حتى الـ sheet كامل في الذاكرة)، وبيتحكم في ترتيب قراءة أجزاء
+ * الملف يدويًا عشان يتجنب نفس مشكلة الـ race condition اللي حصلت مع
+ * exceljs من أساسها. راجع التعليقات في أول ملف xlsx-stream-reader.ts
+ * لتفاصيل الطريقة.
  */
 export async function parseTeleSalesDataWorkbook(buffer: Buffer): Promise<ParsedDataWorkbook> {
-  const workbook = new ExcelJS.Workbook();
-  // exceljs's own index.d.ts declares a local `declare interface Buffer
-  // extends ArrayBuffer {}` scoped to that module (a minimal stand-in for
-  // projects without @types/node) — a *different* type from the real
-  // global `Buffer` our own `buffer` parameter above is typed with, despite
-  // sharing the same name. Casting straight to the bare name `Buffer` here
-  // would just resolve to our own (real, global) one again, not theirs, so
-  // this pulls the exact parameter type `load` itself expects instead —
-  // whichever "Buffer" that turns out to mean — rather than naming it.
-  // (Confirmed directly that passing a real Buffer here is correct at
-  // runtime; this cast only works around the type-only name collision.)
-  await workbook.xlsx.load(buffer as unknown as Parameters<typeof workbook.xlsx.load>[0]);
-
   const bySheet: Record<string, DataRow[]> = {};
 
-  for (const sheet of workbook.worksheets) {
-    let headers: string[] = [];
-    let phoneCol = -1;
-    let storeUrlCol = -1;
-    let answeredCol = -1;
-    let meetingCol = -1;
-    let followDateCol = -1;
-    let commentCol = -1;
-    let comment2Col = -1;
-    let isHeaderRow = true;
-    const rows: DataRow[] = [];
+  // حالة كل sheet بتتصفّر لما اسم الـ sheet يتغيّر بين صف وصف (أول صف من
+  // كل sheet بيوصل برقم اسم مختلف عن اللي قبله).
+  let currentSheetName: string | null = null;
+  let headers: string[] = [];
+  let phoneCol = -1;
+  let storeUrlCol = -1;
+  let answeredCol = -1;
+  let meetingCol = -1;
+  let followDateCol = -1;
+  let commentCol = -1;
+  let comment2Col = -1;
+  let isHeaderRow = true;
+  let rows: DataRow[] = [];
 
-    sheet.eachRow({ includeEmpty: false }, (row) => {
-      // row.values can be a sparse array (exceljs skips genuinely untouched
-      // cells), so rebuild it explicitly with includeEmpty — this keeps the
-      // same 0-based, gap-free shape the rest of this function expects,
-      // matching the old xlsx `{ header: 1 }` matrix mode exactly.
-      const values: unknown[] = [];
-      row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-        values[colNumber - 1] = plainCellValue(cell.value);
-      });
+  const finishCurrentSheet = () => {
+    if (currentSheetName && rows.length > 0) {
+      bySheet[currentSheetName.trim()] = rows;
+    }
+  };
 
-      if (isHeaderRow) {
-        headers = values.map((h) => normalizeHeader(String(h ?? "")));
-        phoneCol = findColumn(headers, PHONE_HEADERS);
-        storeUrlCol = findColumn(headers, STORE_URL_HEADERS);
-        answeredCol = findColumn(headers, ANSWERED_HEADERS);
-        meetingCol = findColumn(headers, MEETING_HEADERS);
-        followDateCol = findColumn(headers, FOLLOW_DATE_HEADERS);
-        commentCol = findColumn(headers, COMMENT_HEADERS);
-        comment2Col = findColumn(headers, COMMENT2_HEADERS);
-        isHeaderRow = false;
-        return;
-      }
+  await streamXlsxSheets(buffer, (sheetName, values: XlsxCellValue[]) => {
+    if (sheetName !== currentSheetName) {
+      finishCurrentSheet();
+      currentSheetName = sheetName;
+      headers = [];
+      phoneCol = -1;
+      storeUrlCol = -1;
+      answeredCol = -1;
+      meetingCol = -1;
+      followDateCol = -1;
+      commentCol = -1;
+      comment2Col = -1;
+      isHeaderRow = true;
+      rows = [];
+    }
 
-      if (phoneCol === -1) return; // sheet مش بالشكل المتوقع — متجاهله
+    if (values.length === 0) return; // صف فاضي تمامًا — بتجاهله زي includeEmpty:false السابق
 
-      const rawPhone = values[phoneCol];
-      if (rawPhone === null || rawPhone === undefined || String(rawPhone).trim() === "") return;
-      const phone = toPhone(rawPhone);
-      if (!phone) return;
+    if (isHeaderRow) {
+      headers = values.map((h) => normalizeHeader(String(h ?? "")));
+      phoneCol = findColumn(headers, PHONE_HEADERS);
+      storeUrlCol = findColumn(headers, STORE_URL_HEADERS);
+      answeredCol = findColumn(headers, ANSWERED_HEADERS);
+      meetingCol = findColumn(headers, MEETING_HEADERS);
+      followDateCol = findColumn(headers, FOLLOW_DATE_HEADERS);
+      commentCol = findColumn(headers, COMMENT_HEADERS);
+      comment2Col = findColumn(headers, COMMENT2_HEADERS);
+      isHeaderRow = false;
+      return;
+    }
 
-      rows.push({
-        phone,
-        storeUrl: storeUrlCol !== -1 ? (values[storeUrlCol] ? String(values[storeUrlCol]).trim() : undefined) : undefined,
-        answered: answeredCol !== -1 ? toBool(values[answeredCol]) : false,
-        meetingHeld: meetingCol !== -1 ? toBool(values[meetingCol]) : false,
-        followUpDate: followDateCol !== -1 ? toDate(values[followDateCol]) : undefined,
-        comment: commentCol !== -1 ? (values[commentCol] ? String(values[commentCol]).trim() : undefined) : undefined,
-        comment2: comment2Col !== -1 ? (values[comment2Col] ? String(values[comment2Col]).trim() : undefined) : undefined,
-      });
+    if (phoneCol === -1) return; // sheet مش بالشكل المتوقع — متجاهله
+
+    const rawPhone = values[phoneCol];
+    if (rawPhone === null || rawPhone === undefined || String(rawPhone).trim() === "") return;
+    const phone = toPhone(rawPhone);
+    if (!phone) return;
+
+    rows.push({
+      phone,
+      storeUrl: storeUrlCol !== -1 ? (values[storeUrlCol] ? String(values[storeUrlCol]).trim() : undefined) : undefined,
+      answered: answeredCol !== -1 ? toBool(values[answeredCol]) : false,
+      meetingHeld: meetingCol !== -1 ? toBool(values[meetingCol]) : false,
+      followUpDate: followDateCol !== -1 ? toDate(values[followDateCol]) : undefined,
+      comment: commentCol !== -1 ? (values[commentCol] ? String(values[commentCol]).trim() : undefined) : undefined,
+      comment2: comment2Col !== -1 ? (values[comment2Col] ? String(values[comment2Col]).trim() : undefined) : undefined,
     });
+  });
 
-    if (rows.length > 0) bySheet[sheet.name.trim()] = rows;
-  }
+  finishCurrentSheet();
 
   return { bySheet };
 }
