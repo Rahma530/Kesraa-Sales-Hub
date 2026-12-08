@@ -25,7 +25,7 @@ export default function SheetsClient({ initialBatches }: { initialBatches: Batch
   const showConfirm = (title: string, message: string, onConfirm: () => void) => setModal({ isOpen: true, title, message, type: "confirm", onConfirm });
 
   const handleDelete = (id: string) => {
-    showConfirm("Serious Warning", "Are you sure you want to delete this sheet completely? All associated leads and notes will be permanently deleted!", async () => {
+    showConfirm("تحذير خطير", "هل أنت متأكد أنك تريد حذف هذا الشيت بالكامل؟ سيتم حذف كل الـ Leads والملاحظات المرتبطة به نهائيًا!", async () => {
       setDeletingId(id);
       try {
         const res = await fetch(`/api/admin/sheets/${id}`, { method: "DELETE" });
@@ -33,9 +33,9 @@ export default function SheetsClient({ initialBatches }: { initialBatches: Batch
 
         setBatches(batches.filter(b => b.id !== id));
         router.refresh();
-        showAlert("Success", "The sheet and its leads were deleted successfully.");
+        showAlert("تم بنجاح", "تم حذف الشيت والـ Leads الخاصة به بنجاح.");
       } catch (e) {
-        showAlert("Error", "An error occurred while deleting: " + getErrorMessage(e));
+        showAlert("خطأ", "حدث خطأ أثناء الحذف: " + getErrorMessage(e));
       } finally {
         setDeletingId(null);
       }
@@ -48,7 +48,7 @@ export default function SheetsClient({ initialBatches }: { initialBatches: Batch
       {modal.isOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="bg-[#182032] border border-white/10 p-6 rounded-2xl shadow-2xl max-w-md w-full transform transition-all scale-100 opacity-100">
-            <h3 className={`text-xl font-bold mb-3 ${modal.title.includes("Error") || modal.title.includes("Warning") ? "text-rose-500" : modal.title.includes("Success") ? "text-emerald-500" : "text-white"}`}>
+            <h3 className={`text-xl font-bold mb-3 ${modal.title.includes("خطأ") || modal.title.includes("تحذير") ? "text-rose-500" : modal.title.includes("بنجاح") ? "text-emerald-500" : "text-white"}`}>
               {modal.title}
             </h3>
             <p className="text-slate-300 text-[15px] mb-8 leading-relaxed">
@@ -60,10 +60,10 @@ export default function SheetsClient({ initialBatches }: { initialBatches: Batch
                   onClick={() => setModal({ ...modal, isOpen: false })}
                   className="px-5 py-2 rounded-xl text-sm font-bold text-slate-300 bg-white/5 hover:bg-white/10 transition-colors"
                 >
-                  Cancel
+                  إلغاء
                 </button>
               )}
-              <button 
+              <button
                 onClick={() => {
                   if (modal.type === "confirm" && modal.onConfirm) modal.onConfirm();
                   setModal({ ...modal, isOpen: false });
@@ -72,7 +72,7 @@ export default function SheetsClient({ initialBatches }: { initialBatches: Batch
                   modal.type === "confirm" ? "bg-rose-600 hover:bg-rose-500" : "bg-accent hover:bg-accent"
                 }`}
               >
-                {modal.type === "confirm" ? "Yes, I'm sure" : "OK"}
+                {modal.type === "confirm" ? "نعم، متأكد" : "موافق"}
               </button>
             </div>
           </div>
@@ -81,29 +81,29 @@ export default function SheetsClient({ initialBatches }: { initialBatches: Batch
 
       <div className="bg-[#121826] p-6 rounded-3xl border border-white/5 shadow-xl">
         <h2 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
-          <FileText size={18} className="text-accent" /> Uploaded Excel Sheets Management
+          <FileText size={18} className="text-accent" /> إدارة شيتات Excel المرفوعة
         </h2>
         <p className="text-slate-400 text-sm mb-6">
-          Here you can see all previously uploaded sheets, and if you find an error in the data, you can delete the sheet completely with a single click.
+          هنا يمكنك رؤية كل الشيتات المرفوعة سابقًا، وإذا وجدت خطأ في البيانات، يمكنك حذف الشيت بالكامل بضغطة واحدة.
         </p>
 
         <div className="overflow-x-auto rounded-xl border border-white/5">
           <table className="w-full text-sm text-right text-slate-300">
             <thead className="bg-[#0f1523] text-slate-400 font-semibold border-b border-white/5">
               <tr>
-                <th className="px-6 py-4">File Name</th>
-                <th className="px-6 py-4">Original Lead Count</th>
-                <th className="px-6 py-4">Current Leads</th>
-                <th className="px-6 py-4">Uploaded By</th>
-                <th className="px-6 py-4">Upload Date</th>
-                <th className="px-6 py-4 text-center">Actions</th>
+                <th className="px-6 py-4">اسم الملف</th>
+                <th className="px-6 py-4">عدد الـ Leads الأصلي</th>
+                <th className="px-6 py-4">الـ Leads الحالية</th>
+                <th className="px-6 py-4">تم الرفع بواسطة</th>
+                <th className="px-6 py-4">تاريخ الرفع</th>
+                <th className="px-6 py-4 text-center">إجراءات</th>
               </tr>
             </thead>
             <tbody>
               {batches.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-slate-500 font-medium">
-                    No sheets uploaded yet.
+                    لا توجد شيتات مرفوعة حتى الآن.
                   </td>
                 </tr>
               ) : (
@@ -112,8 +112,8 @@ export default function SheetsClient({ initialBatches }: { initialBatches: Batch
                     <td className="px-6 py-4 font-bold text-white flex items-center gap-2">
                       <FileSpreadsheet size={16} className="text-emerald-500" /> {batch.fileName}
                     </td>
-                    <td className="px-6 py-4 text-slate-400">{batch.totalLeads} leads</td>
-                    <td className="px-6 py-4 text-accent-soft font-bold">{batch._count.leads} leads</td>
+                    <td className="px-6 py-4 text-slate-400">{batch.totalLeads} Lead</td>
+                    <td className="px-6 py-4 text-accent-soft font-bold">{batch._count.leads} Lead</td>
                     <td className="px-6 py-4">
                       <span className="bg-accent/10 text-accent-soft px-3 py-1 rounded-full text-xs border border-accent/20">
                         {batch.uploadedBy.name}
@@ -123,12 +123,12 @@ export default function SheetsClient({ initialBatches }: { initialBatches: Batch
                       {new Date(batch.createdAt).toLocaleString("en-US")}
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <button 
+                      <button
                         onClick={() => handleDelete(batch.id)}
                         disabled={deletingId === batch.id}
                         className="bg-rose-600/10 hover:bg-rose-600 hover:text-white text-rose-500 px-4 py-2 rounded-lg text-xs font-bold transition-colors border border-rose-600/20 disabled:opacity-50"
                       >
-                        {deletingId === batch.id ? "Deleting..." : <><Trash2 size={14} className="inline mb-0.5" /> Delete Sheet Completely</>}
+                        {deletingId === batch.id ? "جاري الحذف..." : <><Trash2 size={14} className="inline mb-0.5" /> حذف الشيت بالكامل</>}
                       </button>
                     </td>
                   </tr>

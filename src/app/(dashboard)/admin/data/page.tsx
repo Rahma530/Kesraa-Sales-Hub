@@ -32,8 +32,8 @@ export default async function AdminDataPage() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
           <div>
             <p className="text-slate-400 text-sm">
-              Raw, self-collected contacts the Tele-Sales team has gathered. Upload a workbook with one sheet
-              per employee (sheet name must match the employee&apos;s name exactly) to import in bulk.
+              جهات اتصال خام جمعها فريق Tele-Sales بأنفسهم. ارفع ملف Excel يحتوي على شيت منفصل لكل موظف
+              (يجب أن يطابق اسم الشيت اسم الموظف تمامًا) لاستيرادها دفعة واحدة.
             </p>
           </div>
           <DataUploadButton />

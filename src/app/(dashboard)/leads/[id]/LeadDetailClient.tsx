@@ -66,13 +66,13 @@ export default function LeadDetailClient({
   const [postingComment, setPostingComment] = useState(false);
 
   const tabs: { key: Mode; label: string; show: boolean }[] = [
-    { key: "edit", label: isSalesView ? "Sales Details & Notes" : "Edit Details", show: true },
-    { key: "status", label: "Lead Action", show: true },
-    { key: "task", label: "Add Follow-up", show: true },
+    { key: "edit", label: isSalesView ? "تفاصيل وملاحظات Sales" : "تعديل التفاصيل", show: true },
+    { key: "status", label: "إجراء على الـ Lead", show: true },
+    { key: "task", label: "إضافة Follow-up", show: true },
     { key: "meeting-result", label: "Post-Meeting Report", show: isSalesView },
-    { key: "upload-contract", label: "Upload Contract", show: isSalesView },
-    { key: "transfer", label: "Transfer to Sales Rep", show: allowTransfer },
-    { key: "details", label: "Comments & History", show: true },
+    { key: "upload-contract", label: "رفع العقد", show: isSalesView },
+    { key: "transfer", label: "تحويل لمندوب Sales", show: allowTransfer },
+    { key: "details", label: "التعليقات والسجل", show: true },
   ];
 
   const [activeTab, setActiveTab] = useState<Mode>("edit");
@@ -86,7 +86,7 @@ export default function LeadDetailClient({
         body: body ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "An error occurred");
+      if (!res.ok) throw new Error(data.error ?? "حدث خطأ");
       router.refresh();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("refreshNotifications"));
@@ -110,7 +110,7 @@ export default function LeadDetailClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: comment.trim(), type: "COMMENT" }),
       });
-      if (!res.ok) throw new Error("Failed to add comment");
+      if (!res.ok) throw new Error("فشلت إضافة التعليق");
       setComment("");
       router.refresh();
     } catch (e) {
@@ -166,7 +166,7 @@ export default function LeadDetailClient({
           )}
           <div className="flex items-center gap-2 text-slate-300">
             <Users size={14} className="text-slate-500 shrink-0" />
-            <span>{lead.assignedTo?.name || "Unassigned"}</span>
+            <span>{lead.assignedTo?.name || "غير معيّن"}</span>
           </div>
           {lead.storeUrl &&
             lead.storeUrl.split(",").filter(Boolean).map((url: string, idx: number) => (
@@ -186,18 +186,18 @@ export default function LeadDetailClient({
             lead.contractUrl.split(",").filter(Boolean).map((url: string, idx: number) => (
               <a key={idx} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-emerald-300 hover:underline truncate">
                 <FileText size={14} className="shrink-0" />
-                <span className="truncate">View Contract #{idx + 1}</span>
+                <span className="truncate">عرض العقد #{idx + 1}</span>
               </a>
             ))}
         </div>
 
         {(lead.need || lead.interestReason || lead.notes || (isSalesView && lead.salesNotes)) && (
           <div className="mt-4 pt-4 border-t border-white/5 space-y-2 text-sm text-slate-300" dir="auto">
-            {lead.need && <p><span className="text-slate-500">Need: </span>{lead.need}</p>}
-            {lead.interestReason && <p><span className="text-slate-500">Interest: </span>{lead.interestReason}</p>}
-            {lead.notes && <p><span className="text-slate-500">Tele-Sales Notes: </span>{lead.notes}</p>}
+            {lead.need && <p><span className="text-slate-500">الاحتياج: </span>{lead.need}</p>}
+            {lead.interestReason && <p><span className="text-slate-500">الاهتمام: </span>{lead.interestReason}</p>}
+            {lead.notes && <p><span className="text-slate-500">ملاحظات Tele-Sales: </span>{lead.notes}</p>}
             {isSalesView && lead.salesNotes && (
-              <p className="text-purple-300"><span className="text-purple-400/70 font-semibold">Sales Notes: </span>{lead.salesNotes}</p>
+              <p className="text-purple-300"><span className="text-purple-400/70 font-semibold">ملاحظات Sales: </span>{lead.salesNotes}</p>
             )}
           </div>
         )}
@@ -242,7 +242,7 @@ export default function LeadDetailClient({
           }
           onEditDetails={(payload) => call(`/api/leads/${lead.id}`, "PATCH", payload)}
           onDelete={() => {
-            if (confirm("Are you sure you want to permanently delete this lead?")) {
+            if (confirm("هل أنت متأكد من حذف هذا الـ Lead نهائيًا؟")) {
               call(`/api/leads/${lead.id}`, "DELETE")
                 .then(() => router.push(isSalesView ? "/sales" : "/tele-sales"))
                 .catch(() => {});
@@ -256,7 +256,7 @@ export default function LeadDetailClient({
           <div className="mt-6 pt-6 border-t border-white/5 flex items-start gap-3">
             <textarea
               rows={2}
-              placeholder="Write a comment or note about this lead..."
+              placeholder="اكتب تعليقًا أو ملاحظة عن هذا الـ Lead..."
               className="input-field text-sm resize-none py-3 w-full"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
@@ -266,7 +266,7 @@ export default function LeadDetailClient({
               onClick={postComment}
               className="btn-primary text-sm py-3 px-5 flex items-center gap-2 shrink-0"
             >
-              <Send size={14} /> {postingComment ? "Sending..." : "Add"}
+              <Send size={14} /> {postingComment ? "جاري الإرسال..." : "إضافة"}
             </button>
           </div>
         )}
@@ -275,12 +275,12 @@ export default function LeadDetailClient({
       {/* Meeting history */}
       <div>
         <h3 className="text-sm font-bold text-slate-300 mb-3 flex items-center gap-2">
-          <ClipboardList size={16} /> Meeting History ({lead.meetings.length})
+          <ClipboardList size={16} /> سجل الاجتماعات ({lead.meetings.length})
         </h3>
 
         {lead.meetings.length === 0 ? (
           <div className="glass-panel p-6 text-center text-slate-500 text-sm">
-            No meetings yet for this lead
+            لا توجد اجتماعات حتى الآن لهذا الـ Lead
           </div>
         ) : (
           <div className="space-y-4">
@@ -305,7 +305,7 @@ export default function LeadDetailClient({
                 {(meeting.aiTranslation || meeting.aiAnalysis || meeting.aiRecommendations) && (
                   <div className="border-t border-white/5 pt-3 space-y-3">
                     <h4 className="text-xs font-bold text-emerald-300 flex items-center gap-1">
-                      <Bot size={14} /> AI Summary
+                      <Bot size={14} /> ملخص AI
                     </h4>
 
                     {meeting.aiTranslation ? (
@@ -317,7 +317,7 @@ export default function LeadDetailClient({
                       </div>
                     ) : meeting.aiAnalysis && (
                       <div>
-                        <p className="text-[10px] text-slate-400 mb-1">Summary (unprocessed):</p>
+                        <p className="text-[10px] text-slate-400 mb-1">الملخص (غير معالَج):</p>
                         <div className="text-[12px] text-slate-300 leading-relaxed bg-[#0b101a] p-2.5 rounded-lg border border-white/5 whitespace-pre-wrap">
                           {meeting.aiAnalysis}
                         </div>
@@ -337,7 +337,7 @@ export default function LeadDetailClient({
                       <>
                         <details>
                           <summary className="text-[11px] text-slate-500 cursor-pointer hover:text-slate-300">
-                            Show full transcript
+                            عرض النص الكامل للـ Transcript
                             {meeting.correctedTranscript && (
                               <span className="text-slate-600"> (مصحح بواسطة AI)</span>
                             )}

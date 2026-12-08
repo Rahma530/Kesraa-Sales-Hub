@@ -43,7 +43,7 @@ export default function TeleSalesClient({ leads, salesTeam }: { leads: LeadRow[]
           }`}
           onClick={() => setActiveTab("all")}
         >
-          All Leads ({leads.length})
+          كل الـ Leads ({leads.length})
         </button>
         <button
           className={`shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
@@ -53,7 +53,7 @@ export default function TeleSalesClient({ leads, salesTeam }: { leads: LeadRow[]
           }`}
           onClick={() => setActiveTab("today")}
         >
-          Today&apos;s Follow-ups & New ({todaysLeads.length})
+          Follow-ups اليوم والجديد ({todaysLeads.length})
         </button>
         <button
           className={`shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
@@ -63,7 +63,7 @@ export default function TeleSalesClient({ leads, salesTeam }: { leads: LeadRow[]
           }`}
           onClick={() => setActiveTab("transferred")}
         >
-          Transferred to Sales ({transferredLeads.length})
+          تم التحويل لـ Sales ({transferredLeads.length})
         </button>
       </div>
 

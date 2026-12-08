@@ -23,11 +23,11 @@ export default function ResetPasswordPage(
     setError("");
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+      setError("كلمة المرور يجب أن تكون 6 أحرف على الأقل");
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("كلمتا المرور غير متطابقتين");
       return;
     }
 
@@ -39,7 +39,7 @@ export default function ResetPasswordPage(
         body: JSON.stringify({ token: params.token, password }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "An error occurred");
+      if (!res.ok) throw new Error(data.error ?? "حدث خطأ");
       setSuccess(data.username ?? null);
     } catch (e) {
       setError(getErrorMessage(e));
@@ -54,25 +54,25 @@ export default function ResetPasswordPage(
         <div className="mb-10 text-center">
           <h1 className="text-3xl font-bold text-white">Kesra CRM</h1>
           <p className="mt-1 text-sm text-[#a89bb8]">
-            {success ? "Password updated" : "Choose a new password"}
+            {success ? "تم تحديث كلمة المرور" : "اختر كلمة مرور جديدة"}
           </p>
         </div>
 
         {success ? (
           <div className="flex flex-col gap-4 text-center">
             <p className="text-sm text-slate-300">
-              Your password has been updated. You can now sign in with your username{" "}
-              <span dir="ltr" className="font-semibold text-white">{success}</span> and your new password.
+              تم تحديث كلمة المرور الخاصة بك. يمكنك الآن تسجيل الدخول باسم المستخدم{" "}
+              <span dir="ltr" className="font-semibold text-white">{success}</span> وكلمة المرور الجديدة.
             </p>
             <button onClick={() => router.push("/login")} className="btn-primary w-full">
-              Go to Sign In
+              الذهاب لتسجيل الدخول
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-400">
-                New Password
+                كلمة المرور الجديدة
               </label>
               <div className="relative">
                 <input
@@ -80,7 +80,7 @@ export default function ResetPasswordPage(
                   className="input-field w-full pl-10"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder="6 أحرف على الأقل"
                   required
                 />
                 <button
@@ -106,14 +106,14 @@ export default function ResetPasswordPage(
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-400">
-                Confirm Password
+                تأكيد كلمة المرور
               </label>
               <input
                 type={showPassword ? "text" : "password"}
                 className="input-field w-full"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your password"
+                placeholder="أعد إدخال كلمة المرور"
                 required
               />
             </div>
@@ -125,7 +125,7 @@ export default function ResetPasswordPage(
             )}
 
             <button type="submit" disabled={loading} className="btn-primary w-full">
-              {loading ? "Updating..." : "Update Password"}
+              {loading ? "جاري التحديث..." : "تحديث كلمة المرور"}
             </button>
           </form>
         )}

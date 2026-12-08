@@ -32,13 +32,13 @@ export default function EditProfileForm({ user }: { user: ProfileUser }) {
 
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: "success", text: "Your information has been updated successfully" });
+        setMessage({ type: "success", text: "تم تحديث بياناتك بنجاح" });
         router.refresh();
       } else {
-        setMessage({ type: "error", text: data.error || "An error occurred while updating" });
+        setMessage({ type: "error", text: data.error || "حدث خطأ أثناء التحديث" });
       }
     } catch {
-      setMessage({ type: "error", text: "Could not connect to the server" });
+      setMessage({ type: "error", text: "تعذر الاتصال بالسيرفر" });
     } finally {
       setIsSubmitting(false);
     }
@@ -46,7 +46,7 @@ export default function EditProfileForm({ user }: { user: ProfileUser }) {
 
   return (
     <div className="mb-6 glass-panel max-w-md p-6">
-      <h3 className="mb-4 text-sm font-semibold text-white border-b border-white/10 pb-2">Update Account Information</h3>
+      <h3 className="mb-4 text-sm font-semibold text-white border-b border-white/10 pb-2">تحديث بيانات الحساب</h3>
       
       {message.text && (
         <div className={`mb-4 p-3 rounded-lg text-sm text-center font-medium ${message.type === 'success' ? 'bg-green-900/30 text-green-400 border border-green-500/30' : 'bg-red-900/30 text-red-400 border border-red-500/30'}`}>
@@ -56,7 +56,7 @@ export default function EditProfileForm({ user }: { user: ProfileUser }) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-slate-400 mb-1">Full Name</label>
+          <label className="block text-sm font-medium text-slate-400 mb-1">الاسم الكامل</label>
           <input
             type="text"
             required
@@ -67,7 +67,7 @@ export default function EditProfileForm({ user }: { user: ProfileUser }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-400 mb-1">Email</label>
+          <label className="block text-sm font-medium text-slate-400 mb-1">البريد الإلكتروني</label>
           <input
             type="email"
             required
@@ -79,14 +79,14 @@ export default function EditProfileForm({ user }: { user: ProfileUser }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-400 mb-1">Phone Number (optional)</label>
+          <label className="block text-sm font-medium text-slate-400 mb-1">رقم الهاتف (اختياري)</label>
           <input
             type="text"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             className="w-full bg-[#121927] border border-white/10 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-accent"
             dir="ltr"
-            placeholder="e.g. 01012345678"
+            placeholder="مثال: 01012345678"
           />
         </div>
 
@@ -95,7 +95,7 @@ export default function EditProfileForm({ user }: { user: ProfileUser }) {
           disabled={isSubmitting}
           className="w-full bg-accent hover:bg-accent text-white font-bold py-2.5 rounded-lg mt-2 disabled:opacity-50 transition-colors"
         >
-          {isSubmitting ? "Saving..." : "Save Changes"}
+          {isSubmitting ? "جاري الحفظ..." : "حفظ التغييرات"}
         </button>
       </form>
     </div>

@@ -72,8 +72,8 @@ export default function UserManagementTable({
 
   function copyToClipboard(text: string) {
     navigator.clipboard?.writeText(text).then(
-      () => showToast("Invite link copied", "success"),
-      () => showToast("Could not copy the link")
+      () => showToast("تم نسخ رابط الدعوة", "success"),
+      () => showToast("تعذر نسخ الرابط")
     );
   }
 
@@ -100,7 +100,7 @@ export default function UserManagementTable({
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "An error occurred");
+      if (!res.ok) throw new Error(data.error ?? "حدث خطأ");
       router.refresh();
     } catch (e) {
       showToast(getErrorMessage(e));
@@ -110,7 +110,7 @@ export default function UserManagementTable({
   }
 
   async function deleteUser(id: string) {
-    if (!window.confirm("Are you sure you want to permanently delete this employee? This action cannot be undone.")) return;
+    if (!window.confirm("هل أنت متأكد من حذف هذا الموظف نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.")) return;
 
     setBusy(true);
     try {
@@ -118,7 +118,7 @@ export default function UserManagementTable({
         method: "DELETE",
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "An error occurred while deleting");
+      if (!res.ok) throw new Error(data.error ?? "حدث خطأ أثناء الحذف");
       setMenuOpenId(null);
       router.refresh();
     } catch (e) {
@@ -138,7 +138,7 @@ export default function UserManagementTable({
         body: JSON.stringify(newUser),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "An error occurred");
+      if (!res.ok) throw new Error(data.error ?? "حدث خطأ");
       setNewUser({ name: "", username: "", email: "", phone: "", role: "TELE_SALES" });
       setCreatedInviteLink(data.inviteLink ?? null);
       router.refresh();
@@ -160,7 +160,7 @@ export default function UserManagementTable({
     try {
       const res = await fetch(`/api/users/${id}/resend-invite`, { method: "POST" });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "An error occurred");
+      if (!res.ok) throw new Error(data.error ?? "حدث خطأ");
       setResendLinkFor({ id, link: data.inviteLink });
       setMenuOpenId(null);
     } catch (e) {
@@ -180,23 +180,23 @@ export default function UserManagementTable({
     try {
       const res = await fetch("/api/users/bulk-upload", { method: "POST", body: formData });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Upload failed");
+      if (!res.ok) throw new Error(data.error ?? "فشل الرفع");
 
       const dupCount = data.duplicateUsers?.length ?? 0;
       const invalidCount = data.invalidRows?.length ?? 0;
       const notes = [
-        invalidCount ? `${invalidCount} rows with invalid data` : null,
-        dupCount ? `${dupCount} users already exist` : null,
-      ].filter(Boolean).join(" and ");
+        invalidCount ? `${invalidCount} صف ببيانات غير صالحة` : null,
+        dupCount ? `${dupCount} مستخدم موجود بالفعل` : null,
+      ].filter(Boolean).join(" و");
 
       setUploadResult(
-        `Successfully added ${data.totalUploaded} employees${notes ? ` — skipped: ${notes}` : ""}`
+        `تمت إضافة ${data.totalUploaded} موظف بنجاح${notes ? ` — تم تخطي: ${notes}` : ""}`
       );
       setUploadInviteLinks(data.insertedUsers ?? []);
       router.refresh();
       setFile(null);
     } catch (e) {
-      setUploadResult(`Error: ${getErrorMessage(e)}`);
+      setUploadResult(`خطأ: ${getErrorMessage(e)}`);
     } finally {
       setBusy(false);
     }
@@ -219,7 +219,7 @@ export default function UserManagementTable({
         <div className="relative w-full md:max-w-md">
           <input
             type="text"
-            placeholder="Search by name, email, or username..."
+            placeholder="ابحث بالاسم أو البريد الإلكتروني أو اسم المستخدم..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="input-field w-full text-sm bg-[#0f1523] py-3.5 pr-10"
@@ -235,14 +235,14 @@ export default function UserManagementTable({
             onClick={() => setShowUpload(true)}
             className="bg-[#1e293b] hover:bg-slate-700 text-white px-5 py-3.5 rounded-xl text-base font-medium transition-colors flex items-center justify-center gap-2 border border-white/5 shadow-sm w-full sm:w-auto"
           >
-            Upload Employees (Excel Sheet)
+            رفع الموظفين (شيت Excel)
             <Download size={18} />
           </button>
           <button
             onClick={() => setShowCreate(true)}
             className="bg-[#3b82f6] hover:bg-blue-600 text-white px-5 py-3.5 rounded-xl text-base font-medium transition-colors flex items-center justify-center gap-2 shadow-sm w-full sm:w-auto"
           >
-            Add New Employee
+            إضافة موظف جديد
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -255,7 +255,7 @@ export default function UserManagementTable({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {filteredUsers.length === 0 ? (
           <div className="col-span-full py-10 text-center text-slate-400">
-            No employees found with this name or email.
+            لا يوجد موظفون بهذا الاسم أو البريد الإلكتروني.
           </div>
         ) : (
           filteredUsers.map((u) => (
@@ -267,11 +267,11 @@ export default function UserManagementTable({
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={`px-3 py-1 rounded-full text-xs font-bold border ${u.isActive ? "bg-green-500/10 text-green-400 border-green-500/20" : "bg-rose-500/10 text-rose-400 border-rose-500/20"}`}>
-                  {u.isActive ? "Active" : "Disabled"}
+                  {u.isActive ? "نشط" : "معطّل"}
                 </span>
                 {u.needsActivation && (
                   <span className="px-3 py-1 rounded-full text-xs font-bold border bg-amber-500/10 text-amber-400 border-amber-500/20 flex items-center gap-1">
-                    <Clock size={12} /> Pending Activation
+                    <Clock size={12} /> بانتظار التفعيل
                   </span>
                 )}
                 <span className="text-xs font-semibold text-slate-400 bg-white/5 px-3 py-1 rounded-full">
@@ -302,7 +302,7 @@ export default function UserManagementTable({
                           className="w-full text-right px-4 py-2 text-sm text-accent-soft hover:bg-white/5 transition-colors flex items-center gap-2 font-medium disabled:opacity-50"
                         >
                           <Send size={14} />
-                          {resendingId === u.id ? "Generating..." : "Resend Invite Link"}
+                          {resendingId === u.id ? "جاري الإنشاء..." : "إعادة إرسال رابط الدعوة"}
                         </button>
                       )}
                       {isAdmin && (
@@ -314,7 +314,7 @@ export default function UserManagementTable({
                             <path d="M3 6h18"></path>
                             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                           </svg>
-                          Delete Permanently
+                          حذف نهائي
                         </button>
                       )}
                     </div>
@@ -330,13 +330,13 @@ export default function UserManagementTable({
               
               <div className="space-y-2 mt-4 bg-[#0f1523] p-4 rounded-2xl border border-white/5">
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-slate-500">Username:</span>
+                  <span className="text-slate-500">اسم المستخدم:</span>
                   <span className="text-slate-300 font-medium">{u.username}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-slate-500">Current Leads:</span>
+                  <span className="text-slate-500">الـ Leads الحالية:</span>
                   <span className="text-accent-soft font-bold bg-accent/10 px-2 py-0.5 rounded-lg border border-accent/20">
-                    {u._count.assignedLeads} leads
+                    {u._count.assignedLeads} Lead
                   </span>
                 </div>
               </div>
@@ -348,7 +348,7 @@ export default function UserManagementTable({
                 onClick={() => setOpenId(openId === u.id ? null : u.id)}
                 className="w-full bg-white/5 hover:bg-white/10 text-white font-semibold py-2.5 rounded-xl transition-colors text-sm flex items-center justify-center gap-2"
               >
-                <Settings size={14} /> Manage Employee
+                <Settings size={14} /> إدارة الموظف
               </button>
             </div>
           </div>
@@ -365,7 +365,7 @@ export default function UserManagementTable({
                 <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
                   <h3 className="text-lg font-bold text-white flex items-center gap-2">
                     <Settings size={16} className="text-accent-soft" /> 
-                    <span>Employee Settings: <span className="text-accent-soft">{u.name}</span></span>
+                    <span>إعدادات الموظف: <span className="text-accent-soft">{u.name}</span></span>
                   </h3>
                   <button onClick={() => setOpenId(null)} className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-colors shrink-0 bg-[#0f1523] border border-white/5 mr-4">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -392,7 +392,7 @@ export default function UserManagementTable({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm overflow-y-auto" onClick={closeCreateModal}>
           <div className="bg-[#182032] border border-white/10 p-6 rounded-3xl shadow-2xl w-full max-w-md relative my-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
-              <h3 className="text-xl font-bold text-white">Add New Employee Manually</h3>
+              <h3 className="text-xl font-bold text-white">إضافة موظف جديد يدويًا</h3>
               <button onClick={closeCreateModal} className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-colors bg-[#0f1523] border border-white/5">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -405,7 +405,7 @@ export default function UserManagementTable({
               <div className="flex flex-col gap-4 text-center">
                 <div className="bg-[#0f1523] p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center gap-3">
                   <CheckCircle2 size={40} className="text-emerald-400" />
-                  <p className="text-sm font-semibold text-white">Employee created. Copy the invite link below and send it to them so they can set their own password.</p>
+                  <p className="text-sm font-semibold text-white">تم إنشاء الموظف. انسخ رابط الدعوة أدناه وأرسله له ليتمكن من تعيين كلمة المرور الخاصة به.</p>
                 </div>
                 <div className="bg-[#0f1523] p-4 rounded-2xl border border-white/5 flex items-center gap-2">
                   <Link2 size={16} className="text-accent-soft shrink-0" />
@@ -421,7 +421,7 @@ export default function UserManagementTable({
                   onClick={closeCreateModal}
                   className="bg-[#1e293b] hover:bg-slate-700 text-white w-full py-3.5 rounded-xl text-base font-medium transition-colors border border-white/5"
                 >
-                  Close
+                  إغلاق
                 </button>
               </div>
             ) : (
@@ -429,14 +429,14 @@ export default function UserManagementTable({
               <input
                 autoComplete="new-password"
                 className="input-field w-full text-sm bg-[#0f1523] py-3"
-                placeholder="Name *"
+                placeholder="الاسم *"
                 value={newUser.name}
                 onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
               />
               <input
                 autoComplete="new-password"
                 className="input-field w-full text-sm bg-[#0f1523] py-3"
-                placeholder="Username *"
+                placeholder="اسم المستخدم *"
                 dir="ltr"
                 value={newUser.username}
                 onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
@@ -444,14 +444,14 @@ export default function UserManagementTable({
               <input
                 autoComplete="new-password"
                 className="input-field w-full text-sm bg-[#0f1523] py-3"
-                placeholder="Email *"
+                placeholder="البريد الإلكتروني *"
                 dir="ltr"
                 value={newUser.email}
                 onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
               />
               <input
                 className="input-field w-full text-sm bg-[#0f1523] py-3"
-                placeholder="Phone Number (optional)"
+                placeholder="رقم الهاتف (اختياري)"
                 dir="ltr"
                 value={newUser.phone}
                 onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
@@ -470,12 +470,12 @@ export default function UserManagementTable({
                 </select>
               ) : (
                 <div className="input-field w-full text-sm bg-[#0f1523] py-3 text-slate-400">
-                  Role: {ROLE_OPTIONS.find((r) => r.value === managedRole)?.label ?? managedRole}
+                  الدور: {ROLE_OPTIONS.find((r) => r.value === managedRole)?.label ?? managedRole}
                 </div>
               )}
 
               <p className="text-xs text-slate-500 -mt-1 flex items-center gap-1.5">
-                <Link2 size={12} /> An invite link will be generated so the employee can set their own password.
+                <Link2 size={12} /> سيتم إنشاء رابط دعوة ليتمكن الموظف من تعيين كلمة المرور الخاصة به.
               </p>
 
               {createError && <p className="text-sm text-status-hot mt-2">{createError}</p>}
@@ -486,7 +486,7 @@ export default function UserManagementTable({
                 onClick={handleCreate}
                 className="bg-[#3b82f6] hover:bg-blue-600 disabled:bg-slate-700 disabled:text-slate-400 text-white w-full mt-4 py-3.5 rounded-xl text-base font-medium transition-colors"
               >
-                {busy ? "Creating..." : "Create Account"}
+                {busy ? "جاري الإنشاء..." : "إنشاء الحساب"}
               </button>
             </form>
             )}
@@ -500,7 +500,7 @@ export default function UserManagementTable({
           <div className="bg-[#182032] border border-white/10 p-6 rounded-3xl shadow-2xl w-full max-w-md relative my-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
               <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                <Send size={18} /> New Invite Link
+                <Send size={18} /> رابط دعوة جديد
               </h3>
               <button onClick={() => setResendLinkFor(null)} className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-colors bg-[#0f1523] border border-white/5">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -510,7 +510,7 @@ export default function UserManagementTable({
               </button>
             </div>
             <div className="flex flex-col gap-4">
-              <p className="text-sm text-slate-300">Copy this link and send it to the employee so they can set their password.</p>
+              <p className="text-sm text-slate-300">انسخ هذا الرابط وأرسله للموظف ليتمكن من تعيين كلمة المرور الخاصة به.</p>
               <div className="bg-[#0f1523] p-4 rounded-2xl border border-white/5 flex items-center gap-2">
                 <Link2 size={16} className="text-accent-soft shrink-0" />
                 <p dir="ltr" className="text-xs text-slate-300 truncate flex-1 text-left">{resendLinkFor.link}</p>
@@ -525,7 +525,7 @@ export default function UserManagementTable({
                 onClick={() => setResendLinkFor(null)}
                 className="bg-[#1e293b] hover:bg-slate-700 text-white w-full py-3.5 rounded-xl text-base font-medium transition-colors border border-white/5"
               >
-                Close
+                إغلاق
               </button>
             </div>
           </div>
@@ -538,7 +538,7 @@ export default function UserManagementTable({
           <div className="bg-[#182032] border border-white/10 p-6 rounded-3xl shadow-2xl w-full max-w-md relative my-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
               <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                <Download size={18} /> Upload Employees from Excel File
+                <Download size={18} /> رفع الموظفين من ملف Excel
               </h3>
               <button onClick={() => setShowUpload(false)} className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-white/5 transition-colors bg-[#0f1523] border border-white/5">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -552,7 +552,7 @@ export default function UserManagementTable({
               {!uploadResult ? (
                 <>
                   <p className="text-sm text-slate-300">
-                    You can upload a CSV file containing employee data to add them all at once.
+                    يمكنك رفع ملف CSV يحتوي على بيانات الموظفين لإضافتهم جميعًا دفعة واحدة.
                   </p>
 
                   <div className="bg-[#0f1523] p-10 rounded-2xl border-2 border-dashed border-accent/30 flex flex-col items-center justify-center gap-4">
@@ -564,14 +564,14 @@ export default function UserManagementTable({
                       className="text-sm text-slate-400 file:btn-ghost file:mr-3 file:border-0 file:text-sm file:font-semibold"
                     />
                     <p className="text-xs text-slate-500 mt-2">
-                      Required columns: Name, Username, Email, Phone Number (optional), Role (optional)
+                      الأعمدة المطلوبة: Name, Username, Email, Phone Number (اختياري), Role (اختياري)
                     </p>
                     <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                      <Link2 size={12} /> No password column — each employee gets an invite link to set their own.
+                      <Link2 size={12} /> بدون عمود كلمة مرور — كل موظف يحصل على رابط دعوة ليعيّن كلمة المرور الخاصة به.
                     </p>
                     {!isAdmin && (
                       <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                        <AlertTriangle size={12} /> Every row will be added as {ROLE_OPTIONS.find((r) => r.value === managedRole)?.label ?? managedRole}, whatever the sheet&apos;s Role column says.
+                        <AlertTriangle size={12} /> سيتم إضافة كل صف كـ {ROLE_OPTIONS.find((r) => r.value === managedRole)?.label ?? managedRole}، بغض النظر عما يقوله عمود الـ Role في الشيت.
                       </p>
                     )}
                   </div>
@@ -581,20 +581,20 @@ export default function UserManagementTable({
                     onClick={handleUpload}
                     className="bg-[#3b82f6] hover:bg-blue-600 disabled:bg-slate-700 disabled:text-slate-400 text-white w-full py-3.5 rounded-xl text-base font-medium transition-colors"
                   >
-                    {busy ? "Uploading..." : "Upload and Add Employees"}
+                    {busy ? "جاري الرفع..." : "رفع وإضافة الموظفين"}
                   </button>
                 </>
               ) : (
                 <>
                   <div className="bg-[#0f1523] p-8 rounded-2xl border border-white/5 flex flex-col items-center justify-center gap-3">
-                    {uploadResult.includes("Error") ? <XCircle size={40} className="text-rose-400" /> : <CheckCircle2 size={40} className="text-emerald-400" />}
+                    {uploadResult.includes("خطأ") ? <XCircle size={40} className="text-rose-400" /> : <CheckCircle2 size={40} className="text-emerald-400" />}
                     <p className="text-sm font-semibold text-white mt-2 leading-relaxed">{uploadResult}</p>
                   </div>
 
                   {uploadInviteLinks.length > 0 && (
                     <div className="flex flex-col gap-2 text-left max-h-64 overflow-y-auto">
                       <p className="text-xs text-slate-400 flex items-center gap-1.5">
-                        <Link2 size={12} /> Copy each invite link and send it to that employee:
+                        <Link2 size={12} /> انسخ كل رابط دعوة وأرسله لذلك الموظف:
                       </p>
                       {uploadInviteLinks.map((u) => (
                         <div key={u.username} className="bg-[#0f1523] p-3 rounded-xl border border-white/5 flex items-center gap-2">
@@ -621,7 +621,7 @@ export default function UserManagementTable({
                     }}
                     className="bg-[#1e293b] hover:bg-slate-700 text-white w-full py-3.5 rounded-xl text-base font-medium transition-colors border border-white/5"
                   >
-                    Close
+                    إغلاق
                   </button>
                 </>
               )}
@@ -669,52 +669,52 @@ function UserActions({
       <div className="flex flex-col h-full">
         <div className="bg-[#121826] p-6 rounded-3xl border border-white/5 flex-1 flex flex-col">
           <div className="border-b border-white/5 pb-4 mb-6">
-            <p className="text-base font-semibold text-white">Basic Information</p>
+            <p className="text-base font-semibold text-white">البيانات الأساسية</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 flex-1">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400 block">Name</label>
-              <input 
+              <label className="text-xs font-semibold text-slate-400 block">الاسم</label>
+              <input
                 autoComplete="new-password"
-                className="input-field w-full text-sm bg-[#0f1523] py-3" 
-                value={basicInfo.name} 
-                onChange={e => setBasicInfo({...basicInfo, name: e.target.value})} 
+                className="input-field w-full text-sm bg-[#0f1523] py-3"
+                value={basicInfo.name}
+                onChange={e => setBasicInfo({...basicInfo, name: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400 block">Username</label>
-              <input 
+              <label className="text-xs font-semibold text-slate-400 block">اسم المستخدم</label>
+              <input
                 autoComplete="off"
                 name="username_no_autofill"
                 id="username_no_autofill"
-                className="input-field w-full text-sm bg-[#0f1523] py-3" 
+                className="input-field w-full text-sm bg-[#0f1523] py-3"
                 dir="ltr"
-                value={basicInfo.username} 
-                onChange={e => setBasicInfo({...basicInfo, username: e.target.value})} 
+                value={basicInfo.username}
+                onChange={e => setBasicInfo({...basicInfo, username: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400 block">Email</label>
-              <input 
+              <label className="text-xs font-semibold text-slate-400 block">البريد الإلكتروني</label>
+              <input
                 autoComplete="off"
                 name="email_no_autofill"
                 id="email_no_autofill"
-                className="input-field w-full text-sm bg-[#0f1523] py-3" 
+                className="input-field w-full text-sm bg-[#0f1523] py-3"
                 dir="ltr"
-                value={basicInfo.email} 
-                onChange={e => setBasicInfo({...basicInfo, email: e.target.value})} 
+                value={basicInfo.email}
+                onChange={e => setBasicInfo({...basicInfo, email: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400 block">Phone Number (optional)</label>
-              <input 
+              <label className="text-xs font-semibold text-slate-400 block">رقم الهاتف (اختياري)</label>
+              <input
                 autoComplete="off"
                 name="phone_no_autofill"
                 id="phone_no_autofill"
-                className="input-field w-full text-sm bg-[#0f1523] py-3" 
+                className="input-field w-full text-sm bg-[#0f1523] py-3"
                 dir="ltr"
-                value={basicInfo.phone} 
-                onChange={e => setBasicInfo({...basicInfo, phone: e.target.value})} 
+                value={basicInfo.phone}
+                onChange={e => setBasicInfo({...basicInfo, phone: e.target.value})}
               />
             </div>
           </div>
@@ -723,7 +723,7 @@ function UserActions({
             onClick={() => onUpdate(basicInfo)}
             className="btn-primary w-full mt-6 py-3.5 text-sm"
           >
-            Save Basic Information
+            حفظ البيانات الأساسية
           </button>
         </div>
       </div>
@@ -733,7 +733,7 @@ function UserActions({
         {/* Role — Admin only; a Head cannot change roles */}
         {isAdmin && (
           <div className="bg-[#121826] p-6 rounded-3xl border border-white/5">
-            <p className="text-sm font-semibold text-white mb-4">Change Role</p>
+            <p className="text-sm font-semibold text-white mb-4">تغيير الدور</p>
             <div className="flex flex-col gap-4">
               <select
                 className="input-field w-full text-sm bg-[#0f1523] py-3"
@@ -752,7 +752,7 @@ function UserActions({
                 onClick={() => onUpdate({ role })}
                 className="btn-primary w-full py-3 text-sm"
               >
-                Save Role
+                حفظ الدور
               </button>
             </div>
           </div>
@@ -760,12 +760,12 @@ function UserActions({
 
         {/* Password */}
         <div className="bg-[#121826] p-6 rounded-3xl border border-white/5">
-          <p className="text-sm font-semibold text-white mb-4">Reset Password</p>
+          <p className="text-sm font-semibold text-white mb-4">إعادة تعيين كلمة المرور</p>
           <div className="flex flex-col gap-4">
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
-                placeholder="New password (at least 6 characters)"
+                placeholder="كلمة مرور جديدة (6 أحرف على الأقل)"
                 className="input-field w-full text-sm bg-[#0f1523] py-3 pl-10"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -797,7 +797,7 @@ function UserActions({
               }}
               className="btn-primary w-full py-3 text-sm"
             >
-              Change Password
+              تغيير كلمة المرور
             </button>
           </div>
         </div>
@@ -806,9 +806,9 @@ function UserActions({
         <div className="bg-[#121826] p-6 rounded-3xl border border-white/5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-white mb-1">Account Status</p>
+              <p className="text-sm font-semibold text-white mb-1">حالة الحساب</p>
               <p className="text-xs text-slate-400">
-                {isSelf ? "You cannot disable your own account" : "Disabling the account prevents the employee from logging in"}
+                {isSelf ? "لا يمكنك تعطيل حسابك الخاص" : "تعطيل الحساب يمنع الموظف من تسجيل الدخول"}
               </p>
             </div>
             <button
@@ -816,7 +816,7 @@ function UserActions({
               onClick={() => onUpdate({ isActive: !user.isActive })}
               className={`w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-bold transition-colors shrink-0 ${user.isActive ? "bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/20" : "bg-green-500/10 text-green-400 hover:bg-green-500/20 border border-green-500/20"}`}
             >
-              {user.isActive ? <><Ban size={14} className="inline mb-0.5" /> Disable Account</> : <><CheckCircle2 size={14} className="inline mb-0.5" /> Activate Account</>}
+              {user.isActive ? <><Ban size={14} className="inline mb-0.5" /> تعطيل الحساب</> : <><CheckCircle2 size={14} className="inline mb-0.5" /> تفعيل الحساب</>}
             </button>
           </div>
         </div>

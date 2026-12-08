@@ -31,7 +31,7 @@ export default function AdsLeadsClient({ initialConfig }: { initialConfig: Confi
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setConfig(data.config);
-      setMessage({ type: "success", text: "The sheet link was saved." });
+      setMessage({ type: "success", text: "تم حفظ رابط الشيت." });
     } catch (e) {
       setMessage({ type: "error", text: getErrorMessage(e) });
     } finally {
@@ -48,7 +48,7 @@ export default function AdsLeadsClient({ initialConfig }: { initialConfig: Confi
       if (!res.ok) throw new Error(data.error);
       setMessage({
         type: "success",
-        text: `${data.newCount} new lead(s) pulled in and distributed automatically across the Tele-Sales team${data.skippedCount ? `, ${data.skippedCount} already existed and were skipped` : ""}.`,
+        text: `تم سحب ${data.newCount} Lead جديد وتوزيعهم تلقائيًا على فريق Tele-Sales${data.skippedCount ? `، و${data.skippedCount} كانوا موجودين بالفعل وتم تخطيهم` : ""}.`,
       });
       router.refresh();
     } catch (e) {
@@ -74,13 +74,12 @@ export default function AdsLeadsClient({ initialConfig }: { initialConfig: Confi
 
       <div className="bg-[#121826] p-6 rounded-3xl border border-white/5 shadow-xl">
         <h2 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
-          <LinkIcon size={18} className="text-accent" /> Ads Google Sheet
+          <LinkIcon size={18} className="text-accent" /> شيت Google الخاص بالـ Ads
         </h2>
         <p className="text-slate-400 text-sm mb-6">
-          Paste the link of the Ads leads sheet here. It can be changed at any time — just make sure the
-          sheet is shared (Viewer) with the service account&apos;s email first. New leads pulled in are
-          distributed automatically and equally across the active Tele-Sales team, exactly like an Excel
-          upload.
+          الصق رابط شيت الـ Ads leads هنا. يمكن تغييره في أي وقت — فقط تأكد أولًا أن الشيت تمت مشاركته
+          (Viewer) مع إيميل الـ service account. الـ Leads الجديدة التي يتم سحبها تُوزّع تلقائيًا وبالتساوي
+          على فريق Tele-Sales النشط، تمامًا مثل رفع ملف Excel.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3">
@@ -96,7 +95,7 @@ export default function AdsLeadsClient({ initialConfig }: { initialConfig: Confi
             disabled={savingLink || !sheetUrl}
             className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-accent hover:opacity-90 transition disabled:opacity-50 whitespace-nowrap"
           >
-            {savingLink ? "..." : "Save Link"}
+            {savingLink ? "..." : "حفظ الرابط"}
           </button>
           <button
             onClick={handleSync}
@@ -104,13 +103,13 @@ export default function AdsLeadsClient({ initialConfig }: { initialConfig: Confi
             className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition disabled:opacity-50 whitespace-nowrap flex items-center justify-center gap-2"
           >
             <RefreshCw size={14} className={syncing ? "animate-spin" : ""} />
-            {syncing ? "Syncing..." : "Sync Now"}
+            {syncing ? "جاري المزامنة..." : "مزامنة الآن"}
           </button>
         </div>
 
         {config?.lastSyncedAt && (
           <p className="text-xs text-slate-500 mt-3">
-            Last synced: {new Date(config.lastSyncedAt).toLocaleString()} — {config.lastSyncCount ?? 0} new lead(s) pulled in.
+            آخر مزامنة: {new Date(config.lastSyncedAt).toLocaleString()} — تم سحب {config.lastSyncCount ?? 0} Lead جديد.
           </p>
         )}
       </div>

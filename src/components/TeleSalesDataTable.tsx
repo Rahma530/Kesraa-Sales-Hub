@@ -46,7 +46,7 @@ export default function TeleSalesDataTable({
   };
 
   if (rows.length === 0) {
-    return <p className="text-slate-500 text-sm">No data rows yet.</p>;
+    return <p className="text-slate-500 text-sm">لا توجد بيانات حتى الآن.</p>;
   }
 
   return (
@@ -54,14 +54,14 @@ export default function TeleSalesDataTable({
       <table className="w-full text-sm text-right text-slate-300">
         <thead className="bg-white/[0.03] text-slate-400">
           <tr>
-            {showOwnerColumn && <th className="px-4 py-3 text-right">Employee</th>}
-            <th className="px-4 py-3 text-right">Phone</th>
-            <th className="px-4 py-3 text-right">Store Link</th>
-            <th className="px-4 py-3 text-right">Answered</th>
-            <th className="px-4 py-3 text-right">Meeting Held</th>
-            <th className="px-4 py-3 text-right">Follow-up Date</th>
-            <th className="px-4 py-3 text-right">Comment</th>
-            <th className="px-4 py-3 text-right">Comment 2</th>
+            {showOwnerColumn && <th className="px-4 py-3 text-right">الموظف</th>}
+            <th className="px-4 py-3 text-right">رقم الهاتف</th>
+            <th className="px-4 py-3 text-right">رابط المتجر</th>
+            <th className="px-4 py-3 text-right">تم الرد</th>
+            <th className="px-4 py-3 text-right">تم الاجتماع</th>
+            <th className="px-4 py-3 text-right">تاريخ الـ Follow-up</th>
+            <th className="px-4 py-3 text-right">ملاحظة</th>
+            <th className="px-4 py-3 text-right">ملاحظة 2</th>
           </tr>
         </thead>
         <tbody>
