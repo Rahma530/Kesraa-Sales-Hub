@@ -548,7 +548,7 @@ export default function LeadTable({
     // receive their full `leads` array up front, so the already-filtered
     // `displayLeads` list here already is "everything matching the filter".
     // Building the .xlsx here (rather than hitting the server route) is
-    // safe memory-wise \u2014 this data is already fully loaded in the browser
+    // safe memory-wise — this data is already fully loaded in the browser
     // either way, so writing it back out isn't holding anything extra.
     setExporting(true);
     try {
@@ -559,7 +559,7 @@ export default function LeadTable({
         (isSalesView ? SALES_STATUS_OPTIONS : STATUS_LABELS_FOR_SELECT).find(s => s.value === (isSalesView ? l.salesStatus : l.status))?.label || l.status,
         l.tier,
         l.assignedTo?.name || "Unassigned",
-        new Date(l.createdAt), // a real Date cell \u2014 sortable/filterable in Excel
+        new Date(l.createdAt), // a real Date cell — sortable/filterable in Excel
         l.company || "",
         l.need || ""
       ]);
