@@ -14,13 +14,30 @@ import { PassThrough } from "stream";
 
 export type XlsxExportCellValue = string | number | Date | boolean | null | undefined;
 
+export interface XlsxExportWriter {
+  /** The file's bytes as they're produced — pipe this straight into an
+   * HTTP response (or anything else) as soon as you have it; don't wait
+   * for `finish()` first. */
+  stream: PassThrough;
+  /** Appends one row. Can be called any number of times, spread across as
+   * many awaits as the caller needs in between (e.g. fetching the next
+   * page of a paginated DB query) — nothing about earlier rows is held
+   * onto beyond what exceljs's own writer needs to flush them. */
+  writeRow(row: XlsxExportCellValue[]): void;
+  /** Call once, after the last `writeRow` — finalizes the sheet and the
+   * file. The stream only ends (and whatever's reading it only sees EOF)
+   * after this resolves. */
+  finish(): Promise<void>;
+}
+
 /**
- * Starts writing an .xlsx file to a Node stream (suitable for piping
- * straight into an HTTP response) and returns that stream immediately —
- * rows are written and flushed incrementally as `rows` is consumed, rather
- * than building the whole workbook in memory before sending anything.
+ * Lower-level writer for when rows arrive over time (e.g. one database
+ * page at a time) rather than as one array already in hand — see
+ * src/app/api/leads/export/route.ts, which paginates through however many
+ * Leads match a filter and feeds them to this one row at a time, so a
+ * single export can cover far more than what fits in one Prisma query.
  */
-export function createXlsxExportStream(sheetName: string, headers: string[], rows: XlsxExportCellValue[][]): PassThrough {
+export function createXlsxExportWriter(sheetName: string, headers: string[]): XlsxExportWriter {
   const passThrough = new PassThrough();
   const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
     stream: passThrough,
@@ -33,17 +50,37 @@ export function createXlsxExportStream(sheetName: string, headers: string[], row
   headerRow.font = { bold: true };
   headerRow.commit();
 
+  return {
+    stream: passThrough,
+    writeRow(row) {
+      sheet.addRow(row).commit();
+    },
+    async finish() {
+      sheet.commit();
+      await workbook.commit();
+    },
+  };
+}
+
+/**
+ * Simpler one-shot version for when every row is already in hand as a
+ * plain array — rows are still written and flushed incrementally as they
+ * go, rather than building the whole workbook in memory before sending
+ * anything.
+ */
+export function createXlsxExportStream(sheetName: string, headers: string[], rows: XlsxExportCellValue[][]): PassThrough {
+  const writer = createXlsxExportWriter(sheetName, headers);
+
   (async () => {
     try {
       for (const row of rows) {
-        sheet.addRow(row).commit();
+        writer.writeRow(row);
       }
-      sheet.commit();
-      await workbook.commit();
+      await writer.finish();
     } catch (err) {
-      passThrough.destroy(err instanceof Error ? err : new Error(String(err)));
+      writer.stream.destroy(err instanceof Error ? err : new Error(String(err)));
     }
   })();
 
-  return passThrough;
+  return writer.stream;
 }

@@ -5,7 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { buildLeadScopeWhere, applyDateFilter } from "@/lib/lead-scope";
-import { createXlsxExportStream } from "@/lib/xlsx-export";
+import { createXlsxExportWriter, type XlsxExportCellValue } from "@/lib/xlsx-export";
+import { paginateByCreatedAtDesc } from "@/lib/keyset-paginate";
 
 // Tele-Sales `status` labels — mirrors LeadTable's STATUS_LABELS_FOR_SELECT.
 const STATUS_LABELS: Record<string, string> = {
@@ -80,34 +81,27 @@ export async function GET(req: NextRequest) {
   let where: Prisma.LeadWhereInput = { AND: andConditions };
   where = applyDateFilter(where, { preset: datePreset, from: dateFrom, to: dateTo });
 
-  // Defensive cap — this is a one-shot export of everything matching the
-  // filter, so even at the scale this CRM is expected to reach (100k+
-  // leads per the sizing this was built for), it shouldn't be allowed to
-  // turn into an unbounded query. A narrower filter (status/date/search)
-  // is the way to export more than this in one go.
-  const MAX_EXPORT_ROWS = 50000;
+  // Overall safety ceiling — not meant to be hit in practice (see below),
+  // just a backstop against one request trying to export the entire
+  // database in one go. Chosen to match what we directly benchmarked this
+  // reader/writer pair at (a 300k-row file: ~137MB peak memory to read it
+  // back, no issue to write it) rather than picking an arbitrary number.
+  const MAX_EXPORT_ROWS = 300000;
+  // Previously this endpoint did one `findMany({ take: MAX_EXPORT_ROWS })`
+  // and, if there were more matches than that, there was no way to ever
+  // get the rest — re-running the export just re-fetched the exact same
+  // newest-first page every time. Paginating through the full result in
+  // fixed-size DB pages (fetchAllMatchingLeads, below) and writing each
+  // page straight into the still-open .xlsx stream fixes that: one export
+  // now actually covers everything matching the filter, up to the ceiling
+  // above, while never holding more than one page of rows in memory at a
+  // time.
+  const DB_PAGE_SIZE = 10000;
 
-  const leads = await prisma.lead.findMany({
-    where,
-    select: {
-      name: true,
-      phone: true,
-      status: true,
-      salesStatus: true,
-      tier: true,
-      company: true,
-      need: true,
-      createdAt: true,
-      assignedTo: { select: { name: true } },
-    },
-    orderBy: { createdAt: "desc" },
-    take: MAX_EXPORT_ROWS,
-  });
-
-  // Named explicitly (matching the `select` above) rather than relying on
+  // Named explicitly (matching the `select` below) rather than relying on
   // inference, since Prisma.LeadWhereInput already fails to resolve in
   // this environment (pre-existing — see the `where` typing above) and
-  // that same stale-client issue would otherwise leave `leads` as `any[]`.
+  // that same stale-client issue would otherwise leave rows as `any`.
   type ExportLeadRow = {
     name: string;
     phone: string;
@@ -117,35 +111,96 @@ export async function GET(req: NextRequest) {
     company: string | null;
     need: string | null;
     createdAt: Date;
+    id: string;
     assignedTo: { name: string } | null;
   };
+
+  // Seek-based ("keyset") pagination — see src/lib/keyset-paginate.ts for
+  // why ordering/filtering by createdAt alone isn't safe to page through,
+  // and src/lib/keyset-paginate.test.ts for direct tests of that logic
+  // (duplicate timestamps, the maxRows ceiling, etc. — not Prisma-specific,
+  // so no DB mocking needed to cover it). This part just tells it how to
+  // fetch one page from this one table.
+  function fetchAllMatchingLeads() {
+    return paginateByCreatedAtDesc<ExportLeadRow>(
+      (cursor, take) => {
+        const pageWhere: Prisma.LeadWhereInput = cursor
+          ? {
+              AND: [
+                where,
+                {
+                  OR: [
+                    { createdAt: { lt: cursor.createdAt } },
+                    { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+                  ],
+                },
+              ],
+            }
+          : where;
+
+        return prisma.lead.findMany({
+          where: pageWhere,
+          select: {
+            name: true,
+            phone: true,
+            status: true,
+            salesStatus: true,
+            tier: true,
+            company: true,
+            need: true,
+            createdAt: true,
+            id: true,
+            assignedTo: { select: { name: true } },
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take,
+        });
+      },
+      MAX_EXPORT_ROWS,
+      DB_PAGE_SIZE
+    );
+  }
 
   const labels = view === "sales" ? SALES_STATUS_LABELS : STATUS_LABELS;
   const headers = ["Name", "Phone", "Status", "Tier", "Employee", "Date", "Company", "Need"];
   const dateStamp = new Date().toISOString().split("T")[0];
+
+  // A COUNT query (cheap — it's indexed and never reads row data) up
+  // front, so the response's row-count/truncated headers can be set
+  // before streaming starts, without having to buffer every row first to
+  // know the total.
+  const totalMatching = await prisma.lead.count({ where });
   const exportMeta = {
-    "X-Export-Row-Count": String(leads.length),
-    "X-Export-Truncated": String(leads.length >= MAX_EXPORT_ROWS),
+    "X-Export-Row-Count": String(Math.min(totalMatching, MAX_EXPORT_ROWS)),
+    "X-Export-Truncated": String(totalMatching > MAX_EXPORT_ROWS),
   };
+
+  function buildRow(l: ExportLeadRow, dateAsText: boolean): XlsxExportCellValue[] {
+    // salesStatus is nullable (not every lead has reached the Sales stage
+    // yet) — fall back to the Tele-Sales `status` in that case so a
+    // Sales-view export never shows a blank Status cell.
+    const rawStatus = (view === "sales" ? l.salesStatus : l.status) ?? l.status;
+    return [
+      l.name,
+      l.phone,
+      labels[rawStatus] ?? rawStatus,
+      l.tier,
+      l.assignedTo?.name || "Unassigned",
+      dateAsText ? l.createdAt.toLocaleDateString("en-US") : l.createdAt,
+      l.company || "",
+      l.need || "",
+    ];
+  }
 
   // `format=csv` is kept for anyone with an old bookmark/integration
   // pointing at this endpoint — the button itself now always asks for
   // xlsx, matching its "Export Excel" label (it used to silently produce
   // a .csv file instead).
   if (searchParams.get("format") === "csv") {
-    const rows = leads.map((l: ExportLeadRow) => {
-      const rawStatus = (view === "sales" ? l.salesStatus : l.status) ?? l.status;
-      return [
-        l.name,
-        l.phone,
-        labels[rawStatus] ?? rawStatus,
-        l.tier,
-        l.assignedTo?.name || "Unassigned",
-        l.createdAt.toLocaleDateString("en-US"),
-        l.company || "",
-        l.need || "",
-      ];
-    });
+    const rows: XlsxExportCellValue[][] = [];
+    for await (const lead of fetchAllMatchingLeads()) {
+      rows.push(buildRow(lead, true));
+    }
 
     // BOM (﻿) so Excel opens Arabic (and other UTF-8) text correctly.
     const csvContent = "﻿" + [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
@@ -160,26 +215,22 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const rows = leads.map((l: ExportLeadRow) => {
-    // salesStatus is nullable (not every lead has reached the Sales stage
-    // yet) — fall back to the Tele-Sales `status` in that case so a
-    // Sales-view export never shows a blank Status cell.
-    const rawStatus = (view === "sales" ? l.salesStatus : l.status) ?? l.status;
-    return [
-      l.name,
-      l.phone,
-      labels[rawStatus] ?? rawStatus,
-      l.tier,
-      l.assignedTo?.name || "Unassigned",
-      l.createdAt, // a real Date cell — sortable/filterable in Excel, unlike the old CSV's plain text date
-      l.company || "",
-      l.need || "",
-    ];
-  });
+  const writer = createXlsxExportWriter(view === "sales" ? "Sales Leads" : "Leads", headers);
 
-  const xlsxStream = createXlsxExportStream(view === "sales" ? "Sales Leads" : "Leads", headers, rows);
+  (async () => {
+    try {
+      for await (const lead of fetchAllMatchingLeads()) {
+        // A real Date cell — sortable/filterable in Excel, unlike the old
+        // CSV's plain text date.
+        writer.writeRow(buildRow(lead, false));
+      }
+      await writer.finish();
+    } catch (err) {
+      writer.stream.destroy(err instanceof Error ? err : new Error(String(err)));
+    }
+  })();
 
-  return new NextResponse(Readable.toWeb(xlsxStream) as ReadableStream, {
+  return new NextResponse(Readable.toWeb(writer.stream) as ReadableStream, {
     status: 200,
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
