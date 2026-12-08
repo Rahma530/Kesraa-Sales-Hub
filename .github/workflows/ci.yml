@@ -11,7 +11,7 @@ on:
 
 jobs:
   test:
-    name: Typecheck, lint, and test
+    name: Typecheck, lint, test, and build
     runs-on: ubuntu-latest
 
     # Dummy values only — `prisma generate` needs these two env vars to be
@@ -43,3 +43,13 @@ jobs:
 
       - name: Run tests
         run: npm run test
+
+      # Catches problems none of the steps above can see — typecheck/lint/
+      # unit tests all check the code as separate pieces, but only an
+      # actual `next build` proves the whole app bundles together
+      # successfully (the same build Hostinger's deploy runs). This is how
+      # a real bug (exceljs pulling in a missing optional dependency,
+      # `@aws-sdk/client-s3`, that broke the production build outright)
+      # was found — after tsc/lint/tests had already passed clean.
+      - name: Build
+        run: npm run build

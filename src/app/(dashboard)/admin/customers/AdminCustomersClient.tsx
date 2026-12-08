@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import * as XLSX from "xlsx";
 import StatusBadge from "@/components/StatusBadge";
 import LeadTable from "@/components/LeadTable";
 import DateRangeFilter, { type DateRangeValue } from "@/components/DateRangeFilter";
 import { Search, Users, Download } from "lucide-react";
 import { getErrorMessage } from "@/lib/errors";
+import { excelArrayBufferToObjectsInWorker } from "@/lib/excel-worker-client";
 
 type RawRow = Record<string, unknown>;
 
@@ -167,20 +167,15 @@ export default function AdminCustomersClient({
   const [previewTier, setPreviewTier] = useState("WARM");
 
   // Parse Excel -> Show Preview
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const data = evt.target?.result;
-        const workbook = XLSX.read(data, { type: "binary" });
-        const sheetName = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheetName];
-
-        const rawJson: RawRow[] = XLSX.utils.sheet_to_json(sheet);
+    try {
+      {
+        const buffer = await file.arrayBuffer();
+        const rawJson: RawRow[] = await excelArrayBufferToObjectsInWorker(buffer);
         if (rawJson.length === 0) {
           showAlert("خطأ", "الملف فاضي أو مفيهوش بيانات.", "error");
           setIsUploading(false);
@@ -230,15 +225,13 @@ export default function AdminCustomersClient({
         setPreviewStoreUrlKey(storeUrlKey);
         setPreviewSocialKey(socialKey);
         setPreviewEmailKey(emailKey);
-
-      } catch (error) {
-        showAlert("خطأ", "حصل خطأ أثناء قراءة الملف: " + getErrorMessage(error), "error");
-      } finally {
-        setIsUploading(false);
-        if (fileInputRef.current) fileInputRef.current.value = "";
       }
-    };
-    reader.readAsBinaryString(file);
+    } catch (error) {
+      showAlert("خطأ", "حصل خطأ أثناء قراءة الملف: " + getErrorMessage(error), "error");
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   // Format phone as Saudi

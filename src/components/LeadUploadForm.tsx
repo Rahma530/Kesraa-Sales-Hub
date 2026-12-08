@@ -2,10 +2,10 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import * as XLSX from "xlsx";
 import { Users, X } from "lucide-react";
 import DataUploadButton from "@/components/DataUploadButton";
 import { getErrorMessage } from "@/lib/errors";
+import { excelArrayBufferToCsvInWorker } from "@/lib/excel-worker-client";
 
 export default function LeadUploadForm({ canUploadData = false }: { canUploadData?: boolean }) {
   const router = useRouter();
@@ -31,9 +31,7 @@ export default function LeadUploadForm({ canUploadData = false }: { canUploadDat
       let uploadFile = file;
       if (!isCsv) {
         const buffer = await file.arrayBuffer();
-        const workbook = XLSX.read(buffer, { type: "array" });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const csvText = XLSX.utils.sheet_to_csv(sheet);
+        const csvText = await excelArrayBufferToCsvInWorker(buffer);
         uploadFile = new File([csvText], file.name.replace(/\.(xlsx|xls)$/i, ".csv"), { type: "text/csv" });
       }
 
