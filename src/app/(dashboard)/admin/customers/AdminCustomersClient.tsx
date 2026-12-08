@@ -6,7 +6,7 @@ import LeadTable from "@/components/LeadTable";
 import DateRangeFilter, { type DateRangeValue } from "@/components/DateRangeFilter";
 import { Search, Users, Download } from "lucide-react";
 import { getErrorMessage } from "@/lib/errors";
-import { excelArrayBufferToObjects } from "@/lib/workbook-utils";
+import { excelArrayBufferToObjectsInWorker } from "@/lib/excel-worker-client";
 
 type RawRow = Record<string, unknown>;
 
@@ -175,7 +175,7 @@ export default function AdminCustomersClient({
     try {
       {
         const buffer = await file.arrayBuffer();
-        const rawJson: RawRow[] = await excelArrayBufferToObjects(buffer);
+        const rawJson: RawRow[] = await excelArrayBufferToObjectsInWorker(buffer);
         if (rawJson.length === 0) {
           showAlert("خطأ", "الملف فاضي أو مفيهوش بيانات.", "error");
           setIsUploading(false);

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Users, X } from "lucide-react";
 import DataUploadButton from "@/components/DataUploadButton";
 import { getErrorMessage } from "@/lib/errors";
-import { excelArrayBufferToCsv } from "@/lib/workbook-utils";
+import { excelArrayBufferToCsvInWorker } from "@/lib/excel-worker-client";
 
 export default function LeadUploadForm({ canUploadData = false }: { canUploadData?: boolean }) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export default function LeadUploadForm({ canUploadData = false }: { canUploadDat
       let uploadFile = file;
       if (!isCsv) {
         const buffer = await file.arrayBuffer();
-        const csvText = await excelArrayBufferToCsv(buffer);
+        const csvText = await excelArrayBufferToCsvInWorker(buffer);
         uploadFile = new File([csvText], file.name.replace(/\.(xlsx|xls)$/i, ".csv"), { type: "text/csv" });
       }
 
