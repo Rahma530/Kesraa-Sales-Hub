@@ -1,35 +1,20 @@
 "use client";
 
-// Small browser-side Excel-reading helpers built on exceljs, replacing the
-// couple of one-line `xlsx` helpers (`sheet_to_csv`, `sheet_to_json`) that
-// the lead-upload forms used to lean on. See src/lib/tele-sales-data-upload.ts
-// for why `xlsx` was dropped (an unpatched Prototype Pollution / ReDoS
-// vulnerability) — these two client-side spots carry far less risk than
-// that server-side one (any issue would only affect the uploading person's
-// own browser tab), so they use exceljs's plain (non-streaming) loader
-// rather than its streaming reader, which needs a Node stream.
-import ExcelJS from "exceljs";
+// Small browser-side Excel-reading helpers, built on our own custom
+// streaming .xlsx reader (src/lib/xlsx-stream/browser-zip.ts) instead of
+// exceljs — see src/lib/xlsx-stream-reader.ts for the full rationale.
+// exceljs's plain (non-streaming) loader holds the whole parsed workbook
+// object model in memory at once, same as the `xlsx` library it replaced;
+// at the row counts this app's uploads can now reach (confirmed: hundreds
+// of thousands of rows), that's not safe here either, even though this
+// path only ever affects the uploading person's own browser tab.
+import type { XlsxCellValue } from "@/lib/xlsx-stream/core";
+import { streamFirstSheetRows } from "@/lib/xlsx-stream/browser-zip";
 
-// A cell's value isn't always a plain string/number/Date — a hyperlink cell
-// is `{ text, hyperlink }`, a rich-text cell is `{ richText: [...] }`, and a
-// formula cell is `{ formula, result }`. Reduce any of these to the plain
-// display value callers actually want.
-function plainCellValue(value: unknown): unknown {
-  if (value && typeof value === "object") {
-    if ("result" in value) return (value as { result: unknown }).result;
-    if ("richText" in value) {
-      return (value as { richText: { text: string }[] }).richText.map((p) => p.text).join("");
-    }
-    if ("text" in value) return (value as { text: unknown }).text;
-  }
-  return value;
-}
-
-function cellToText(value: unknown): string {
-  const v = plainCellValue(value);
-  if (v === null || v === undefined) return "";
-  if (v instanceof Date) return v.toISOString();
-  return String(v);
+function cellToText(value: XlsxCellValue): string {
+  if (value === null || value === undefined) return "";
+  if (value instanceof Date) return value.toISOString();
+  return String(value);
 }
 
 function csvEscape(value: string): string {
@@ -48,16 +33,10 @@ function csvEscape(value: string): string {
  * replacement for `XLSX.utils.sheet_to_csv(sheet)`.
  */
 export async function excelArrayBufferToCsv(data: ArrayBuffer): Promise<string> {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(data);
-  const sheet = workbook.worksheets[0];
   const lines: string[] = [];
-  sheet?.eachRow({ includeEmpty: false }, (row) => {
-    const cells: string[] = [];
-    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-      cells[colNumber - 1] = csvEscape(cellToText(cell.value));
-    });
-    lines.push(cells.join(","));
+  await streamFirstSheetRows(new Uint8Array(data), (values) => {
+    if (values.length === 0) return;
+    lines.push(values.map((v) => csvEscape(cellToText(v))).join(","));
   });
   return lines.join("\r\n");
 }
@@ -69,19 +48,14 @@ export async function excelArrayBufferToCsv(data: ArrayBuffer): Promise<string> 
  * `XLSX.utils.sheet_to_json(sheet)`.
  */
 export async function excelArrayBufferToObjects(data: ArrayBuffer): Promise<Record<string, unknown>[]> {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(data);
-  const sheet = workbook.worksheets[0];
   const rows: Record<string, unknown>[] = [];
   let headers: string[] = [];
   let isFirstRow = true;
-  sheet?.eachRow({ includeEmpty: false }, (row) => {
-    const values: unknown[] = [];
-    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-      values[colNumber - 1] = plainCellValue(cell.value);
-    });
+
+  await streamFirstSheetRows(new Uint8Array(data), (values) => {
+    if (values.length === 0) return;
     if (isFirstRow) {
-      headers = values.map((h) => String(h ?? "").trim());
+      headers = values.map((h) => cellToText(h).trim());
       isFirstRow = false;
       return;
     }
@@ -94,5 +68,6 @@ export async function excelArrayBufferToObjects(data: ArrayBuffer): Promise<Reco
     });
     rows.push(obj);
   });
+
   return rows;
 }

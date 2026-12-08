@@ -22,20 +22,22 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // `unzipper` (used directly by our own streaming .xlsx reader in
-  // src/lib/xlsx-stream-reader.ts, and also pulled in transitively by
-  // exceljs) has an *optional*, never-actually-used code path for reading
-  // a zip straight from S3 that does a plain `require('@aws-sdk/client-s3')`
+  // `unzipper` (used by our own streaming .xlsx reader in
+  // src/lib/xlsx-stream/node-zip.ts, for the server-side Tele-Sales upload
+  // path) has an *optional*, never-actually-used code path for reading a
+  // zip straight from S3 that does a plain `require('@aws-sdk/client-s3')`
   // inside a function body. That package isn't (and shouldn't be) a
   // dependency of this project — but Next's bundler statically resolves
   // every `require()` it can see while tracing the server bundle,
   // regardless of whether that branch ever runs, and fails the whole build
-  // on the missing module. Marking these as external tells Next to leave
-  // them (and their own dependencies) un-bundled and just `require()` them
-  // normally from node_modules at runtime instead — which works fine,
-  // since this app never calls the S3-reading branch that needs the
-  // missing package.
-  serverExternalPackages: ["exceljs", "unzipper"],
+  // on the missing module. Marking it as external tells Next to leave it
+  // (and its own dependencies) un-bundled and just `require()` it normally
+  // from node_modules at runtime instead — which works fine, since this
+  // app never calls the S3-reading branch that needs the missing package.
+  // (exceljs itself no longer needs to be listed here — it's no longer
+  // imported by any server-bundled file; it's now only used by test code
+  // to build .xlsx fixtures.)
+  serverExternalPackages: ["unzipper"],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
