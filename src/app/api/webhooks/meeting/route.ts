@@ -93,6 +93,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Matched meeting id does not exist" }, { status: 404 });
     }
 
+    // Idempotency guard: Fireflies (like most webhook providers) may redeliver
+    // the same "meeting.summarized" event — e.g. if our response was slow or
+    // the connection dropped before Fireflies saw it. Without this check, a
+    // redelivery would re-call Gemini (wasted free-tier quota), write a
+    // duplicate Activity row, and race the Fireflies-transcript deletion
+    // below against the first delivery. Once we've already saved a DONE
+    // result for this meeting, treat any further delivery as a no-op.
+    if (meeting.status === "DONE") {
+      return NextResponse.json({ success: true, note: "Already processed — ignoring redelivered event" });
+    }
+
     // 3) Translate the summary to Arabic and generate follow-up
     // recommendations via Gemini. If this fails, we still save the real
     // transcript/summary — translation is a bonus, not a blocker.
