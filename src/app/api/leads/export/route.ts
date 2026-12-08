@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Readable } from "stream";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { buildLeadScopeWhere, applyDateFilter } from "@/lib/lead-scope";
+import { createXlsxExportStream } from "@/lib/xlsx-export";
 
 // Tele-Sales `status` labels — mirrors LeadTable's STATUS_LABELS_FOR_SELECT.
 const STATUS_LABELS: Record<string, string> = {
@@ -102,9 +104,63 @@ export async function GET(req: NextRequest) {
     take: MAX_EXPORT_ROWS,
   });
 
+  // Named explicitly (matching the `select` above) rather than relying on
+  // inference, since Prisma.LeadWhereInput already fails to resolve in
+  // this environment (pre-existing — see the `where` typing above) and
+  // that same stale-client issue would otherwise leave `leads` as `any[]`.
+  type ExportLeadRow = {
+    name: string;
+    phone: string;
+    status: string;
+    salesStatus: string | null;
+    tier: string;
+    company: string | null;
+    need: string | null;
+    createdAt: Date;
+    assignedTo: { name: string } | null;
+  };
+
   const labels = view === "sales" ? SALES_STATUS_LABELS : STATUS_LABELS;
   const headers = ["Name", "Phone", "Status", "Tier", "Employee", "Date", "Company", "Need"];
-  const rows = leads.map((l) => {
+  const dateStamp = new Date().toISOString().split("T")[0];
+  const exportMeta = {
+    "X-Export-Row-Count": String(leads.length),
+    "X-Export-Truncated": String(leads.length >= MAX_EXPORT_ROWS),
+  };
+
+  // `format=csv` is kept for anyone with an old bookmark/integration
+  // pointing at this endpoint — the button itself now always asks for
+  // xlsx, matching its "Export Excel" label (it used to silently produce
+  // a .csv file instead).
+  if (searchParams.get("format") === "csv") {
+    const rows = leads.map((l: ExportLeadRow) => {
+      const rawStatus = (view === "sales" ? l.salesStatus : l.status) ?? l.status;
+      return [
+        l.name,
+        l.phone,
+        labels[rawStatus] ?? rawStatus,
+        l.tier,
+        l.assignedTo?.name || "Unassigned",
+        l.createdAt.toLocaleDateString("en-US"),
+        l.company || "",
+        l.need || "",
+      ];
+    });
+
+    // BOM (﻿) so Excel opens Arabic (and other UTF-8) text correctly.
+    const csvContent = "﻿" + [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
+
+    return new NextResponse(csvContent, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="Leads_Export_${dateStamp}.csv"`,
+        ...exportMeta,
+      },
+    });
+  }
+
+  const rows = leads.map((l: ExportLeadRow) => {
     // salesStatus is nullable (not every lead has reached the Sales stage
     // yet) — fall back to the Tele-Sales `status` in that case so a
     // Sales-view export never shows a blank Status cell.
@@ -115,22 +171,20 @@ export async function GET(req: NextRequest) {
       labels[rawStatus] ?? rawStatus,
       l.tier,
       l.assignedTo?.name || "Unassigned",
-      l.createdAt.toLocaleDateString("en-US"),
+      l.createdAt, // a real Date cell — sortable/filterable in Excel, unlike the old CSV's plain text date
       l.company || "",
       l.need || "",
     ];
   });
 
-  // BOM (﻿) so Excel opens Arabic (and other UTF-8) text correctly.
-  const csvContent = "﻿" + [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
+  const xlsxStream = createXlsxExportStream(view === "sales" ? "Sales Leads" : "Leads", headers, rows);
 
-  return new NextResponse(csvContent, {
+  return new NextResponse(Readable.toWeb(xlsxStream) as ReadableStream, {
     status: 200,
     headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="Leads_Export_${new Date().toISOString().split("T")[0]}.csv"`,
-      "X-Export-Row-Count": String(leads.length),
-      "X-Export-Truncated": String(leads.length >= MAX_EXPORT_ROWS),
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename="Leads_Export_${dateStamp}.xlsx"`,
+      ...exportMeta,
     },
   });
 }

@@ -529,7 +529,7 @@ export default function LeadTable({
         const truncated = res.headers.get("X-Export-Truncated") === "true";
         const rowCount = res.headers.get("X-Export-Row-Count");
         const blob = await res.blob();
-        await downloadBlobUrl(blob, `Leads_Export_${new Date().toISOString().split("T")[0]}.csv`);
+        await downloadBlobUrl(blob, `Leads_Export_${new Date().toISOString().split("T")[0]}.xlsx`);
         showToast(
           truncated
             ? `Export started - capped at the first ${rowCount} matching leads. Narrow the filter to get the rest.`
@@ -547,26 +547,39 @@ export default function LeadTable({
     // Non-serverPaginate callers (Sales/Tele-Sales dashboards) already
     // receive their full `leads` array up front, so the already-filtered
     // `displayLeads` list here already is "everything matching the filter".
-    const headers = ["Name", "Phone", "Status", "Tier", "Employee", "Date", "Company", "Need"];
-    const csvData = displayLeads.map(l => [
-      l.name,
-      l.phone,
-      (isSalesView ? SALES_STATUS_OPTIONS : STATUS_LABELS_FOR_SELECT).find(s => s.value === (isSalesView ? l.salesStatus : l.status))?.label || l.status,
-      l.tier,
-      l.assignedTo?.name || "Unassigned",
-      new Date(l.createdAt).toLocaleDateString("en-US"),
-      l.company || "",
-      l.need || ""
-    ]);
+    // Building the .xlsx here (rather than hitting the server route) is
+    // safe memory-wise \u2014 this data is already fully loaded in the browser
+    // either way, so writing it back out isn't holding anything extra.
+    setExporting(true);
+    try {
+      const headers = ["Name", "Phone", "Status", "Tier", "Employee", "Date", "Company", "Need"];
+      const rows = displayLeads.map(l => [
+        l.name,
+        l.phone,
+        (isSalesView ? SALES_STATUS_OPTIONS : STATUS_LABELS_FOR_SELECT).find(s => s.value === (isSalesView ? l.salesStatus : l.status))?.label || l.status,
+        l.tier,
+        l.assignedTo?.name || "Unassigned",
+        new Date(l.createdAt), // a real Date cell \u2014 sortable/filterable in Excel
+        l.company || "",
+        l.need || ""
+      ]);
 
-    // Add BOM (\uFEFF) for Arabic Excel support
-    const csvContent = "\uFEFF" + [headers, ...csvData].map(row =>
-      row.map(item => `"${(item || "").toString().replace(/"/g, '""')}"`).join(",")
-    ).join("\n");
+      const ExcelJS = (await import("exceljs")).default;
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet(isSalesView ? "Sales Leads" : "Leads");
+      const headerRow = sheet.addRow(headers);
+      headerRow.font = { bold: true };
+      rows.forEach((row) => sheet.addRow(row));
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    await downloadBlobUrl(blob, `Leads_Export_${new Date().toISOString().split('T')[0]}.csv`);
-    showToast("Export started successfully!", "success");
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      await downloadBlobUrl(blob, `Leads_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+      showToast("Export started successfully!", "success");
+    } catch (e) {
+      showToast(getErrorMessage(e, "Export failed"), "error");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const AVATAR_COLORS = [
