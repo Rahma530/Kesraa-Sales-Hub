@@ -72,10 +72,10 @@ export default async function TeleSalesDashboard() {
       <FollowUpReminderChecker />
 
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatCard label="Total Leads" value={totalLeadsCount} icon={<User size={18} />} />
-        <StatCard label="Today's Follow-ups" value={todaysFollowUps} icon={<Pin size={18} />} accent="text-accent-soft" />
-        <StatCard label="Needs Follow-up" value={needsFollowUp} icon={<Clock size={18} />} accent="text-status-gold" />
-        <StatCard label="Successfully Transferred" value={transferred} icon={<CheckCircle2 size={18} />} accent="text-status-won" />
+        <StatCard label="إجمالي الـ Leads" value={totalLeadsCount} icon={<User size={18} />} />
+        <StatCard label="Follow-ups اليوم" value={todaysFollowUps} icon={<Pin size={18} />} accent="text-accent-soft" />
+        <StatCard label="يحتاج Follow-up" value={needsFollowUp} icon={<Clock size={18} />} accent="text-status-gold" />
+        <StatCard label="تم التحويل بنجاح" value={transferred} icon={<CheckCircle2 size={18} />} accent="text-status-won" />
       </div>
 
       <div className="glass-panel p-5">

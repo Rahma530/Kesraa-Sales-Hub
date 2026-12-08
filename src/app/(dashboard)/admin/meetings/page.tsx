@@ -42,12 +42,12 @@ export default async function MeetingsReportPage() {
   return (
     <DashboardShell title="Post-Meeting Report">
       <div className="glass-panel p-6">
-        <h2 className="mb-6 text-xl font-bold text-white">Completed Meetings Log</h2>
+        <h2 className="mb-6 text-xl font-bold text-white">سجل الاجتماعات المكتملة</h2>
 
         {completedMeetings.length === 0 ? (
           <div className="py-12 text-center text-slate-500">
             <ClipboardList size={32} className="mx-auto mb-2 text-slate-400" />
-            No meeting reports recorded yet
+            لا توجد تقارير اجتماعات مسجلة حتى الآن
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -62,11 +62,11 @@ export default async function MeetingsReportPage() {
                 
                 <div className="flex justify-between items-start mb-3">
                   <div>
-                    <h3 className="font-bold text-white text-base truncate pr-2">{meeting.lead?.name || "No Name"}</h3>
+                    <h3 className="font-bold text-white text-base truncate pr-2">{meeting.lead?.name || "بدون اسم"}</h3>
                     <p className="text-xs text-slate-400 mt-1 pr-2" dir="ltr">{meeting.lead?.phone}</p>
                   </div>
                   <div className="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap">
-                    Meeting Done
+                    تم الاجتماع
                   </div>
                 </div>
 
@@ -75,19 +75,19 @@ export default async function MeetingsReportPage() {
                     {meeting.owner?.name?.charAt(0).toUpperCase()}
                   </div>
                   <div className="text-sm text-slate-300 font-medium truncate">
-                    By: {meeting.owner?.name || "Unknown Employee"}
+                    بواسطة: {meeting.owner?.name || "موظف غير معروف"}
                   </div>
                 </div>
 
                 <div className="bg-[#0b101a] border border-white/5 rounded-xl p-4 flex-1 mb-3">
-                  <p className="text-xs text-slate-500 font-semibold mb-2">Report / Meeting Outcome:</p>
+                  <p className="text-xs text-slate-500 font-semibold mb-2">التقرير / نتيجة الاجتماع:</p>
                   <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">
-                    {meeting.result || "No details were written."}
+                    {meeting.result || "لم تتم كتابة أي تفاصيل."}
                   </p>
                 </div>
 
                 <div className="mt-auto pt-3 border-t border-white/5 text-[11px] text-slate-500 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5"><Calendar size={14} /> Original Meeting Time:</span>
+                  <span className="flex items-center gap-1.5"><Calendar size={14} /> موعد الاجتماع الأصلي:</span>
                   <span className="text-slate-400">{formatDateTime(meeting.scheduledAt)}</span>
                 </div>
               </Link>

@@ -29,7 +29,7 @@ export default function LoginPage() {
     if (res?.error) {
       setError(
         res.error === "CredentialsSignin"
-          ? "Incorrect username or password"
+          ? "اسم المستخدم أو كلمة المرور غير صحيحة"
           : res.error
       );
       return;
@@ -45,25 +45,25 @@ export default function LoginPage() {
       <div className="glass-panel w-full max-w-md p-10 py-12">
         <div className="mb-10 text-center">
           <h1 className="text-3xl font-bold text-white">Kesra CRM</h1>
-          <p className="mt-1 text-sm text-[#a89bb8]">Sign in to your account</p>
+          <p className="mt-1 text-sm text-[#a89bb8]">سجّل الدخول إلى حسابك</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-400">
-              Username
+              اسم المستخدم
             </label>
             <input
               className="input-field"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="username"
+              placeholder="اسم المستخدم"
               required
             />
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-400">
-              Password
+              كلمة المرور
             </label>
             <div className="relative">
               <input
@@ -95,7 +95,7 @@ export default function LoginPage() {
             </div>
             <div className="mt-1.5 text-right">
               <Link href="/forgot-password" className="text-xs text-slate-400 hover:text-white">
-                Forgot password?
+                نسيت كلمة المرور؟
               </Link>
             </div>
           </div>
@@ -107,7 +107,7 @@ export default function LoginPage() {
           )}
 
           <button type="submit" disabled={loading} className="btn-primary w-full">
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
           </button>
         </form>
       </div>

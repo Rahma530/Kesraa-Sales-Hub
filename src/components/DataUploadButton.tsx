@@ -27,17 +27,17 @@ export default function DataUploadButton() {
         matchedSheets: { employeeName: string; inserted: number }[];
         unmatchedSheets: string[];
       } = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Upload failed");
+      if (!res.ok) throw new Error(data.error ?? "فشل الرفع");
 
       const insertedTotal = data.matchedSheets.reduce((s, m) => s + m.inserted, 0);
-      const matchedNames = data.matchedSheets.map((m) => `${m.employeeName} (${m.inserted})`).join(", ");
+      const matchedNames = data.matchedSheets.map((m) => `${m.employeeName} (${m.inserted})`).join("، ");
       const unmatched = data.unmatchedSheets.length
-        ? ` — sheet(s) with no matching employee name, skipped: ${data.unmatchedSheets.join(", ")}`
+        ? ` — شيتات بدون اسم موظف مطابق، تم تخطيها: ${data.unmatchedSheets.join("، ")}`
         : "";
-      setResult(`${insertedTotal} row(s) imported${matchedNames ? ` — ${matchedNames}` : ""}${unmatched}`);
+      setResult(`تم استيراد ${insertedTotal} صف${matchedNames ? ` — ${matchedNames}` : ""}${unmatched}`);
       router.refresh();
     } catch (e) {
-      setResult(`Error: ${getErrorMessage(e)}`);
+      setResult(`خطأ: ${getErrorMessage(e)}`);
     } finally {
       setBusy(false);
     }
@@ -53,7 +53,7 @@ export default function DataUploadButton() {
           className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-colors flex items-center gap-2 disabled:opacity-50"
         >
           <UploadCloud size={18} />
-          {busy ? "Uploading..." : "Upload Data"}
+          {busy ? "جاري الرفع..." : "رفع Data"}
         </button>
       </div>
       {result && <p className="text-xs text-slate-400">{result}</p>}

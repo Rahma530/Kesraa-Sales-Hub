@@ -96,43 +96,43 @@ export default async function ReportsPage(props: {
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
-        <StatCard label="Total Leads" value={totalLeads} icon={<ClipboardList size={18} />} />
-        <StatCard label="Transferred to Sales" value={transferred} icon={<Handshake size={18} />} />
-        <StatCard label="Contracts" value={closedWon} icon={<CheckCircle2 size={18} />} accent="text-status-won" />
-        <StatCard label="Deal Conversion Rate" value={`${conversionRate}%`} icon={<TrendingUp size={18} />} accent="text-accent-soft" />
+        <StatCard label="إجمالي الـ Leads" value={totalLeads} icon={<ClipboardList size={18} />} />
+        <StatCard label="تم التحويل لـ Sales" value={transferred} icon={<Handshake size={18} />} />
+        <StatCard label="العقود" value={closedWon} icon={<CheckCircle2 size={18} />} accent="text-status-won" />
+        <StatCard label="نسبة التحويل" value={`${conversionRate}%`} icon={<TrendingUp size={18} />} accent="text-accent-soft" />
       </div>
 
       {/* Full width on its own row — with up to ~10 status categories, a
           rotated label needs more horizontal room than a half-width panel
           can give it without overlapping its neighbors. */}
       <div className="mb-6 glass-panel p-5">
-        <p className="mb-4 text-sm font-semibold text-white">Leads by Status</p>
+        <p className="mb-4 text-sm font-semibold text-white">الـ Leads حسب Status</p>
         <StatusBarChart data={statusData} />
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="glass-panel p-5">
-          <p className="mb-4 text-sm font-semibold text-white">Leads by Tier</p>
+          <p className="mb-4 text-sm font-semibold text-white">الـ Leads حسب Tier</p>
           <TierPieChart data={tierData} />
         </div>
         <div className="glass-panel p-5">
-          <p className="mb-1 text-sm font-semibold text-white">Team Performance (Current Lead Count)</p>
-          <p className="mb-3 text-[11px] text-slate-500">Each employee&apos;s currently assigned leads — not affected by the date filter above.</p>
+          <p className="mb-1 text-sm font-semibold text-white">أداء الفريق (عدد الـ Leads الحالي)</p>
+          <p className="mb-3 text-[11px] text-slate-500">الـ Leads المعيّنة حاليًا لكل موظف — لا تتأثر بفلتر التاريخ أعلاه.</p>
           <TeamPerformanceChart data={teamData} />
         </div>
       </div>
 
       <div className="mb-6 glass-panel p-5">
         <p className="mb-4 text-sm font-semibold text-white">
-          New Leads{datePreset === "ALL" ? ", Last 14 Days" : " in Selected Range"}
+          Leads جديدة{datePreset === "ALL" ? "، آخر 14 يوم" : " في النطاق المحدد"}
         </p>
         <LeadsOverTimeChart data={timeSeries} />
       </div>
 
       <div className="glass-panel p-5">
-        <p className="mb-1 text-sm font-semibold text-white">Quick Summary</p>
+        <p className="mb-1 text-sm font-semibold text-white">ملخص سريع</p>
         <p className="text-xs text-slate-500">
-          Lost Deals: {closedLost} — Total Closed Deals: {closedWon + closedLost}
+          صفقات خاسرة: {closedLost} — إجمالي الصفقات المغلقة: {closedWon + closedLost}
         </p>
       </div>
     </DashboardShell>

@@ -8,15 +8,15 @@ import DashboardShell from "@/components/DashboardShell";
 
 
 const TYPE_LABELS: Record<string, string> = {
-  STATUS_CHANGE: "Status Change",
-  FOLLOWUP_CREATED: "Follow-up Added",
-  FOLLOWUP_COMPLETED: "Follow-up Completed",
-  MEETING_SCHEDULED: "Meeting Scheduled",
-  MEETING_UPDATED: "Meeting Result Updated",
-  TRANSFERRED: "Transferred to Sales",
-  NOTE: "Data Edited",
-  LEAD_CREATED: "Lead Created",
-  LEAD_ASSIGNED: "Lead Assigned",
+  STATUS_CHANGE: "تغيير الـ Status",
+  FOLLOWUP_CREATED: "تمت إضافة Follow-up",
+  FOLLOWUP_COMPLETED: "تم إنجاز الـ Follow-up",
+  MEETING_SCHEDULED: "تم تحديد الاجتماع",
+  MEETING_UPDATED: "تم تحديث نتيجة الاجتماع",
+  TRANSFERRED: "تم التحويل لـ Sales",
+  NOTE: "تم تعديل البيانات",
+  LEAD_CREATED: "تم إنشاء الـ Lead",
+  LEAD_ASSIGNED: "تم تعيين الـ Lead",
 };
 
 function formatDateTime(date: Date) {
@@ -68,7 +68,7 @@ export default async function ActivityLogPage(
             !type ? "bg-accent/20 text-accent-soft" : "bg-white/[0.03] text-slate-400"
           }`}
         >
-          All
+          الكل
         </a>
         {Object.entries(TYPE_LABELS).map(([value, label]) => (
           <a
@@ -85,7 +85,7 @@ export default async function ActivityLogPage(
 
       <div className="glass-panel overflow-hidden">
         {activities.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">No activity recorded</div>
+          <div className="p-10 text-center text-sm text-slate-500">لا يوجد نشاط مسجل</div>
         ) : (
           <ul className="divide-y divide-white/[0.03]">
             {activities.map((a) => (
@@ -96,7 +96,7 @@ export default async function ActivityLogPage(
                     <span className="text-slate-400">{a.lead.name}</span>
                     <span dir="ltr"> ({a.lead.phone})</span>
                     <span className="mx-1.5">·</span>
-                    by {a.user.name}
+                    بواسطة {a.user.name}
                     <span className="mx-1.5">·</span>
                     {TYPE_LABELS[a.type] ?? a.type}
                   </p>

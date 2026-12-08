@@ -669,11 +669,11 @@ export default function AdminCustomersClient({
           >
             <option value="ALL">كل الـ Status</option>
             <option value="UNASSIGNED">غير معيّن فقط</option>
-            <option value="NEW">New</option>
-            <option value="CONTACTED">Contacted</option>
-            <option value="INTERESTED">Interested</option>
-            <option value="NOT_INTERESTED">Not Interested</option>
-            <option value="TRANSFERRED_TO_SALES">Transferred to Sales</option>
+            <option value="NEW">جديد</option>
+            <option value="CONTACTED">تم التواصل</option>
+            <option value="INTERESTED">مهتم</option>
+            <option value="NOT_INTERESTED">غير مهتم</option>
+            <option value="TRANSFERRED_TO_SALES">تم التحويل لـ Sales</option>
           </select>
           <DateRangeFilter value={dateFilter} onChange={setDateFilter} lang="ar" />
         </div>

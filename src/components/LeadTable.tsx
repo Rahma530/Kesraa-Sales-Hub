@@ -83,25 +83,25 @@ export interface LeadRow {
 }
 
 const STATUS_LABELS_FOR_SELECT: { value: string; label: string }[] = [
-  { value: "NEW", label: "New" },
-  { value: "CONTACTED", label: "Contacted" },
-  { value: "NO_ANSWER", label: "No Answer" },
-  { value: "NEEDS_FOLLOWUP", label: "Needs Follow-up" },
-  { value: "INTERESTED", label: "Interested" },
-  { value: "NOT_INTERESTED", label: "Not Interested" },
+  { value: "NEW", label: "جديد" },
+  { value: "CONTACTED", label: "تم التواصل" },
+  { value: "NO_ANSWER", label: "لا يوجد رد" },
+  { value: "NEEDS_FOLLOWUP", label: "يحتاج Follow-up" },
+  { value: "INTERESTED", label: "مهتم" },
+  { value: "NOT_INTERESTED", label: "غير مهتم" },
 ];
 
 const SALES_STATUS_OPTIONS = [
-  { value: "NEW", label: "New" },
-  { value: "NO_ANSWER", label: "No Answer" },
-  { value: "NOT_AVAILABLE", label: "Not Available" },
-  { value: "NEEDS_FOLLOWUP", label: "Needs Follow-up" },
-  { value: "MEETING_SCHEDULED", label: "Meeting Scheduled" },
-  { value: "MEETING_DONE", label: "Meeting Done" },
-  { value: "INTERESTED", label: "Interested" },
-  { value: "NOT_INTERESTED", label: "Not Interested" },
-  { value: "CLOSED_WON", label: "Closed (Won)" },
-  { value: "CLOSED_LOST", label: "Closed (Lost)" },
+  { value: "NEW", label: "جديد" },
+  { value: "NO_ANSWER", label: "لا يوجد رد" },
+  { value: "NOT_AVAILABLE", label: "غير متاح" },
+  { value: "NEEDS_FOLLOWUP", label: "يحتاج Follow-up" },
+  { value: "MEETING_SCHEDULED", label: "تم تحديد الاجتماع" },
+  { value: "MEETING_DONE", label: "تم الاجتماع" },
+  { value: "INTERESTED", label: "مهتم" },
+  { value: "NOT_INTERESTED", label: "غير مهتم" },
+  { value: "CLOSED_WON", label: "مغلق (ناجح)" },
+  { value: "CLOSED_LOST", label: "مغلق (خسارة)" },
 ];
 const TIER_OPTIONS = ["WARM", "HOT", "COLD"];
 // FLAGGED (not dead code to remove): this is the option list for a meeting
@@ -318,13 +318,13 @@ export default function LeadTable({
 
       const res = await fetch(`/api/leads?${params.toString()}`);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Failed to load leads");
+      if (!res.ok) throw new Error(data.error ?? "فشل تحميل الـ Leads");
 
       setSvLeads(data.leads ?? []);
       setSvTotal(data.total ?? 0);
       setSvTotalPages(data.totalPages ?? 1);
     } catch (e) {
-      showToast(getErrorMessage(e, "Failed to load leads"), "error");
+      showToast(getErrorMessage(e, "فشل تحميل الـ Leads"), "error");
     } finally {
       setSvLoading(false);
     }
@@ -384,7 +384,7 @@ export default function LeadTable({
         body: body ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "An error occurred");
+      if (!res.ok) throw new Error(data.error ?? "حدث خطأ");
       // In serverPaginate mode there's no parent-fed `leads` prop for
       // router.refresh() to update — this component owns its own fetched
       // data, so it has to re-fetch its current page itself.
@@ -412,7 +412,7 @@ export default function LeadTable({
         body: JSON.stringify({ platform }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Failed to create the meeting");
+      if (!res.ok) throw new Error(data.error ?? "فشل إنشاء الاجتماع");
 
       setCreateMeetingLink(data.meetingLink ?? null);
       setCreateMeetingWarning(data.recordingWarning ?? null);
@@ -421,14 +421,14 @@ export default function LeadTable({
       if (serverPaginate) refetchCurrentPage();
       else router.refresh();
     } catch (e) {
-      showToast(getErrorMessage(e, "Failed to create the meeting"), "error");
+      showToast(getErrorMessage(e, "فشل إنشاء الاجتماع"), "error");
     } finally {
       setCreateMeetingLoadingFor(null);
     }
   }
 
   async function handleAddLead() {
-    if (!newLead.name || !newLead.phone) return showToast("Name and phone number are required");
+    if (!newLead.name || !newLead.phone) return showToast("الاسم ورقم الهاتف مطلوبان");
     await call("/api/leads", "POST", newLead);
     setShowAddModal(false);
     setNewLead({ name: "", phone: "", company: "", need: "" });
@@ -448,14 +448,14 @@ export default function LeadTable({
   const effectiveCounts = serverPaginate ? svCounts : counts;
 
   const tabs = [
-    { id: "ALL", label: "All", count: effectiveCounts.ALL ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-white/10 text-slate-300" },
-    { id: "NEW", label: "New", count: effectiveCounts.NEW ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-blue-500/20 text-blue-400" },
+    { id: "ALL", label: "الكل", count: effectiveCounts.ALL ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-white/10 text-slate-300" },
+    { id: "NEW", label: "جديد", count: effectiveCounts.NEW ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-blue-500/20 text-blue-400" },
     { id: "NEEDS_FOLLOWUP", label: "Follow-up", count: effectiveCounts.NEEDS_FOLLOWUP ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-yellow-500/20 text-yellow-500" },
-    { id: "CONTACTED", label: "Contacted", count: effectiveCounts.CONTACTED ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-emerald-500/20 text-emerald-500" },
-    { id: "INTERESTED", label: "Interested", count: effectiveCounts.INTERESTED ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-green-500/20 text-green-400" },
-    { id: "NOT_INTERESTED", label: "Not Interested", count: effectiveCounts.NOT_INTERESTED ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-red-500/20 text-red-400" },
-    { id: "NO_ANSWER", label: "No Answer", count: effectiveCounts.NO_ANSWER ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-rose-500/20 text-rose-500" },
-    { id: "TRANSFERRED_TO_SALES", label: "Transferred to Sales", count: effectiveCounts.TRANSFERRED_TO_SALES ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-purple-500/20 text-purple-400" },
+    { id: "CONTACTED", label: "تم التواصل", count: effectiveCounts.CONTACTED ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-emerald-500/20 text-emerald-500" },
+    { id: "INTERESTED", label: "مهتم", count: effectiveCounts.INTERESTED ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-green-500/20 text-green-400" },
+    { id: "NOT_INTERESTED", label: "غير مهتم", count: effectiveCounts.NOT_INTERESTED ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-red-500/20 text-red-400" },
+    { id: "NO_ANSWER", label: "لا يوجد رد", count: effectiveCounts.NO_ANSWER ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-rose-500/20 text-rose-500" },
+    { id: "TRANSFERRED_TO_SALES", label: "تم التحويل لـ Sales", count: effectiveCounts.TRANSFERRED_TO_SALES ?? 0, bg: "bg-[#182032] text-slate-300 border border-white/5", badge: "bg-purple-500/20 text-purple-400" },
   ];
 
   const filtered = useMemo(() => {
@@ -524,7 +524,7 @@ export default function LeadTable({
         const res = await fetch(`/api/leads/export?${params.toString()}`);
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          throw new Error(data.error ?? "Export failed");
+          throw new Error(data.error ?? "فشل التصدير");
         }
         const truncated = res.headers.get("X-Export-Truncated") === "true";
         const rowCount = res.headers.get("X-Export-Row-Count");
@@ -532,12 +532,12 @@ export default function LeadTable({
         await downloadBlobUrl(blob, `Leads_Export_${new Date().toISOString().split("T")[0]}.xlsx`);
         showToast(
           truncated
-            ? `Export started - capped at the first ${rowCount} matching leads. Narrow the filter to get the rest.`
-            : "Export started successfully!",
+            ? `بدأ التصدير - تم الاكتفاء بأول ${rowCount} Lead مطابق. ضيّق نطاق الفلتر للحصول على الباقي.`
+            : "بدأ التصدير بنجاح!",
           truncated ? "error" : "success"
         );
       } catch (e) {
-        showToast(getErrorMessage(e, "Export failed"), "error");
+        showToast(getErrorMessage(e, "فشل التصدير"), "error");
       } finally {
         setExporting(false);
       }
@@ -574,9 +574,9 @@ export default function LeadTable({
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       await downloadBlobUrl(blob, `Leads_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
-      showToast("Export started successfully!", "success");
+      showToast("بدأ التصدير بنجاح!", "success");
     } catch (e) {
-      showToast(getErrorMessage(e, "Export failed"), "error");
+      showToast(getErrorMessage(e, "فشل التصدير"), "error");
     } finally {
       setExporting(false);
     }
@@ -609,7 +609,7 @@ export default function LeadTable({
       <div className="flex flex-col gap-4 mb-6 mt-4">
         {/* Title & Count */}
         <div className="flex items-center gap-3">
-          <h2 className="text-xl font-bold text-white">All Leads</h2>
+          <h2 className="text-xl font-bold text-white">كل الـ Leads</h2>
           <span className="bg-[#1f2937] text-slate-300 px-3 py-1 rounded-full text-xs font-bold shadow-inner">{serverPaginate ? svTotal : leads.length}</span>
         </div>
 
@@ -620,7 +620,7 @@ export default function LeadTable({
             <div className="relative w-full md:w-[360px]">
               <input
                 type="text"
-                placeholder="Search by name, phone, or status..."
+                placeholder="ابحث بالاسم أو رقم الهاتف أو الـ Status..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full bg-[#1e293b] border border-slate-700/50 text-slate-200 text-base rounded-xl pl-4 pr-12 py-3.5 outline-none focus:border-accent/50 transition-colors placeholder:text-slate-400 shadow-sm"
@@ -662,8 +662,8 @@ export default function LeadTable({
                     onChange={(e) => setFilterAssignee(e.target.value)}
                     className="w-full bg-[#1e293b] border border-slate-700/50 text-slate-200 text-base rounded-xl pl-4 pr-10 py-3.5 outline-none shadow-sm hover:border-slate-600 transition-colors appearance-none cursor-pointer"
                   >
-                    <option value="ALL">All Employees</option>
-                    <option value="UNASSIGNED">Unassigned (New)</option>
+                    <option value="ALL">كل الموظفين</option>
+                    <option value="UNASSIGNED">غير معيّن (جديد)</option>
                     {employees.map(emp => (
                       <option key={emp.id} value={emp.id}>{emp.name} ({emp.role === "TELE_SALES" ? "Tele-Sales" : "Sales"})</option>
                     ))}
@@ -689,7 +689,7 @@ export default function LeadTable({
                 disabled={exporting}
                 className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed text-white px-4 py-3.5 rounded-xl text-base font-medium transition-colors flex items-center gap-2 shadow-sm w-full md:w-auto justify-center"
               >
-                <Download size={16} /> {exporting ? "Exporting..." : "Export Excel"}
+                <Download size={16} /> {exporting ? "جاري التصدير..." : "تصدير Excel"}
               </button>
             )}
             {!isSalesView && (
@@ -697,7 +697,7 @@ export default function LeadTable({
                 onClick={() => setShowAddModal(true)}
                 className="bg-[#3b82f6] hover:bg-blue-600 text-white px-4 py-3.5 rounded-xl text-base font-medium transition-colors flex items-center gap-2 shadow-sm w-full md:w-auto justify-center"
               >
-                Add New Lead
+                إضافة Lead جديد
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
                   <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -710,11 +710,11 @@ export default function LeadTable({
 
       {serverPaginate && svLoading ? (
         <div className="p-16 text-center text-sm text-slate-500 bg-[#121826] rounded-2xl border border-white/5">
-          Loading...
+          جاري التحميل...
         </div>
       ) : displayLeads.length === 0 ? (
         <div className="p-16 text-center text-sm text-slate-500 bg-[#121826] rounded-2xl border border-white/5">
-          {(serverPaginate ? svTotal : leads.length) === 0 ? "No leads yet" : "No results match your search"}
+          {(serverPaginate ? svTotal : leads.length) === 0 ? "لا يوجد Leads حتى الآن" : "لا توجد نتائج مطابقة لبحثك"}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -740,7 +740,7 @@ export default function LeadTable({
                       <button 
                         onClick={(e) => { e.stopPropagation(); setOpenDropdown(openDropdown === lead.id ? null : lead.id); }}
                         className="text-slate-500 hover:text-white transition-colors p-1"
-                        title="Actions"
+                        title="إجراءات"
                       >
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <circle cx="12" cy="12" r="1"></circle>
@@ -755,13 +755,13 @@ export default function LeadTable({
                           <div className="absolute left-0 mt-2 w-56 bg-[#0f1523] border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden flex flex-col py-1">
 
                             <button onClick={(e) => { e.stopPropagation(); setOpenId(lead.id); setModalMode("edit"); setOpenDropdown(null); }} className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors text-right w-full">
-                              <Pencil size={14} /> {isSalesView ? "Sales Details & Notes" : "Edit Details"}
+                              <Pencil size={14} /> {isSalesView ? "تفاصيل وملاحظات Sales" : "تعديل التفاصيل"}
                             </button>
                             <button onClick={(e) => { e.stopPropagation(); setOpenId(lead.id); setModalMode("status"); setOpenDropdown(null); }} className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors text-right w-full">
-                              <Clock size={14} /> Lead Action
+                              <Clock size={14} /> إجراء على الـ Lead
                             </button>
                             <button onClick={(e) => { e.stopPropagation(); setOpenId(lead.id); setModalMode("task"); setOpenDropdown(null); }} className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors text-right w-full">
-                              <Calendar size={14} /> Add Follow-up
+                              <Calendar size={14} /> إضافة Follow-up
                             </button>
 
                             {isSalesView && (
@@ -772,24 +772,24 @@ export default function LeadTable({
 
                             {isSalesView && (
                               <button onClick={(e) => { e.stopPropagation(); setOpenId(lead.id); setModalMode("upload-contract"); setOpenDropdown(null); }} className="flex items-center gap-3 px-4 py-2.5 text-sm text-blue-400 hover:bg-blue-500/20 transition-colors text-right w-full border-t border-white/5 font-semibold">
-                                <FileText size={14} /> Upload Contract
+                                <FileText size={14} /> رفع العقد
                               </button>
                             )}
 
                             {allowTransfer && (
                               <button onClick={(e) => { e.stopPropagation(); setOpenId(lead.id); setModalMode("transfer"); setOpenDropdown(null); }} className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-300 hover:bg-accent/20 hover:text-accent-soft transition-colors text-right w-full">
-                                <Users size={14} /> Transfer to Sales Rep
+                                <Users size={14} /> تحويل لمندوب Sales
                               </button>
                             )}
                             {canDelete && (
                               <button onClick={(e) => {
                                 e.stopPropagation();
-                                if (confirm(`Are you sure you want to permanently delete this lead?`)) {
+                                if (confirm(`هل أنت متأكد من حذف هذا الـ Lead نهائيًا؟`)) {
                                   call(`/api/leads/${lead.id}`, "DELETE").catch(() => {});
                                 }
                                 setOpenDropdown(null);
                               }} className="flex items-center gap-3 px-4 py-2.5 text-sm text-status-hot hover:bg-rose-500/10 transition-colors text-right w-full border-t border-white/5 mt-1 pt-2.5">
-                                <Trash2 size={14} /> Delete Lead
+                                <Trash2 size={14} /> حذف الـ Lead
                               </button>
                             )}
                           </div>
@@ -803,7 +803,7 @@ export default function LeadTable({
                     <div className="flex flex-col items-end gap-1.5 mt-1">
                       {showAssignee && lead.assignedTo?.name && (
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${lead.assignedTo.role === "SALES" ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : "bg-blue-500/10 text-blue-400 border-blue-500/20"}`}>
-                          With: {lead.assignedTo.name}
+                          مع: {lead.assignedTo.name}
                         </span>
                       )}
                     </div>
@@ -836,7 +836,7 @@ export default function LeadTable({
                   <div className="flex items-start gap-3 text-xs text-slate-300">
                     <CalendarClock size={14} className="text-slate-500 mt-0.5" />
                     <span className="text-slate-400 truncate w-full block mt-0.5">
-                      {latestActivity ? `Last contact: ${formatDateTime(latestActivity.createdAt)}` : "No contact yet"}
+                      {latestActivity ? `آخر تواصل: ${formatDateTime(latestActivity.createdAt)}` : "لا يوجد تواصل حتى الآن"}
                     </span>
                   </div>
                   {/* Show Meeting Date and Notes if any meeting exists */}
@@ -844,13 +844,13 @@ export default function LeadTable({
                     lead.meetings[0].status === "DONE" ? (
                       <div className="mt-4 bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-xl space-y-3">
                         <div>
-                          <p className="text-xs text-emerald-400 font-bold mb-2 flex items-center gap-1.5"><CheckCircle2 size={14} /> Meeting result: {formatDateTime(lead.meetings[0].scheduledAt)}</p>
+                          <p className="text-xs text-emerald-400 font-bold mb-2 flex items-center gap-1.5"><CheckCircle2 size={14} /> نتيجة الاجتماع: {formatDateTime(lead.meetings[0].scheduledAt)}</p>
                           {lead.meetings[0].result && <p className="text-[11px] text-slate-300 leading-relaxed bg-[#0b101a] p-2.5 rounded-lg border border-white/5">{lead.meetings[0].result}</p>}
                         </div>
 
                         {(lead.meetings[0].aiAnalysis || lead.meetings[0].aiTranslation || lead.meetings[0].transcript) && (
                           <div className="border-t border-emerald-500/20 pt-3 space-y-3">
-                            <h4 className="text-xs font-bold text-emerald-300 flex items-center gap-1"><Bot size={14} /> AI Analysis</h4>
+                            <h4 className="text-xs font-bold text-emerald-300 flex items-center gap-1"><Bot size={14} /> تحليل AI</h4>
 
                             {/* No "watch recording" link — we delete the recording from
                                 Fireflies right after saving our own copy (storage cleanup),
@@ -871,7 +871,7 @@ export default function LeadTable({
                               </div>
                             ) : lead.meetings[0].aiAnalysis && (
                               <div>
-                                <p className="text-[10px] text-slate-400 mb-1">Summary & Analysis:</p>
+                                <p className="text-[10px] text-slate-400 mb-1">الملخص والتحليل:</p>
                                 <div className="text-[11px] text-slate-300 leading-relaxed bg-[#0b101a] p-2.5 rounded-lg border border-white/5 whitespace-pre-wrap max-h-32 overflow-y-auto scrollbar-thin scrollbar-thumb-white/10">
                                   {lead.meetings[0].aiAnalysis}
                                 </div>
@@ -895,7 +895,7 @@ export default function LeadTable({
                       </div>
                     ) : (
                       <div className="mt-4 bg-purple-500/10 border border-purple-500/20 p-3 rounded-xl">
-                        <p className="text-xs text-purple-400 font-bold mb-2 flex items-center gap-1.5"><Calendar size={14} /> Meeting time: {formatDateTime(lead.meetings[0].scheduledAt)}</p>
+                        <p className="text-xs text-purple-400 font-bold mb-2 flex items-center gap-1.5"><Calendar size={14} /> موعد الاجتماع: {formatDateTime(lead.meetings[0].scheduledAt)}</p>
                         {lead.meetings[0].notes && <p className="text-[11px] text-slate-300 leading-relaxed bg-[#0b101a] p-2.5 rounded-lg border border-white/5">{lead.meetings[0].notes}</p>}
                       </div>
                     )
@@ -912,7 +912,7 @@ export default function LeadTable({
                     </div>
                   ) : (
                     <div className="mt-4 bg-[#182032] border border-white/5 p-3 rounded-xl text-[11px] text-slate-500 text-center shadow-inner font-medium">
-                      No notes or needs
+                      لا توجد ملاحظات أو احتياجات
                     </div>
                   )}
                 </div>
@@ -927,7 +927,7 @@ export default function LeadTable({
                     onClick={() => router.push(`/leads/${lead.id}`)}
                     className="flex-1 bg-[#1f2937] hover:bg-[#374151] text-slate-300 rounded-xl py-3 text-[13px] transition-colors font-semibold"
                   >
-                    Details
+                    التفاصيل
                   </button>
                   {canHoldMeetings && (
                     <>
@@ -940,7 +940,7 @@ export default function LeadTable({
                           }}
                           disabled={createMeetingLoadingFor === lead.id}
                           className="bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-400 rounded-xl w-10 h-10 flex items-center justify-center transition-colors disabled:opacity-50"
-                          title="Create Meeting (real Google Meet or Teams link + AI recording)"
+                          title="إنشاء اجتماع (رابط Google Meet أو Teams حقيقي + تسجيل AI)"
                         >
                           {createMeetingLoadingFor === lead.id ? (
                             <div className="w-4 h-4 border-2 border-purple-400/30 border-t-purple-400 rounded-full animate-spin" />
@@ -978,7 +978,7 @@ export default function LeadTable({
                           window.open("https://meet.google.com/new", "_blank");
                         }}
                         className="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 rounded-xl w-10 flex items-center justify-center transition-colors"
-                        title="Google Meeting (manual, no recording)"
+                        title="اجتماع Google (يدوي، بدون تسجيل)"
                       >
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
                       </button>
@@ -988,7 +988,7 @@ export default function LeadTable({
                           window.open("https://zoom.us/meeting/schedule", "_blank");
                         }}
                         className="bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 text-blue-400 rounded-xl w-10 flex items-center justify-center transition-colors"
-                        title="Zoom Meeting (manual, no recording)"
+                        title="اجتماع Zoom (يدوي، بدون تسجيل)"
                       >
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 10.655V8.5A1.5 1.5 0 0 0 14.5 7h-11A1.5 1.5 0 0 0 2 8.5v8A1.5 1.5 0 0 0 3.5 18h11a1.5 1.5 0 0 0 1.5-1.5v-2.155l4.636 3.161A.5.5 0 0 0 22 17.094V7.906a.5.5 0 0 0-.78-.415L16 10.655z"/></svg>
                       </button>
@@ -1009,7 +1009,7 @@ export default function LeadTable({
             disabled={svPage === 1}
             className="px-3 py-2 rounded-lg text-sm font-bold bg-[#182032] text-slate-300 border border-white/5 disabled:opacity-40 hover:bg-white/5"
           >
-            Previous
+            السابق
           </button>
           {Array.from({ length: svTotalPages }, (_, i) => i + 1)
             .filter(p => p === 1 || p === svTotalPages || Math.abs(p - svPage) <= 2)
@@ -1033,7 +1033,7 @@ export default function LeadTable({
             disabled={svPage === svTotalPages}
             className="px-3 py-2 rounded-lg text-sm font-bold bg-[#182032] text-slate-300 border border-white/5 disabled:opacity-40 hover:bg-white/5"
           >
-            Next
+            التالي
           </button>
         </div>
       )}
@@ -1045,20 +1045,20 @@ export default function LeadTable({
           <div className="bg-[#0f1523] border border-white/10 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col overflow-hidden">
             <div className="p-5 border-b border-white/10 flex justify-between items-center bg-accent-deep/20">
               <h3 className="text-white font-bold text-lg flex items-center gap-2">
-                <Bot size={18} className="text-accent-soft" /> Meeting Created
+                <Bot size={18} className="text-accent-soft" /> تم إنشاء الاجتماع
               </h3>
               <button onClick={() => setCreateMeetingResultOpen(false)} className="text-slate-400 hover:text-white transition-colors"><X size={18} /></button>
             </div>
             <div className="p-6">
               {createMeetingWarning && (
                 <div className="mb-4 bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm rounded-xl p-3">
-                  The meeting link was created, but the recording bot could not join: {createMeetingWarning}.
-                  You can still hold the meeting — it just won&apos;t be recorded automatically.
+                  تم إنشاء رابط الاجتماع، لكن بوت التسجيل لم يستطع الانضمام: {createMeetingWarning}.
+                  يمكنك عقد الاجتماع رغم ذلك — فقط لن يتم تسجيله تلقائيًا.
                 </div>
               )}
               <p className="text-slate-300 text-sm mb-3">
-                A real {createMeetingPlatform === "TEAMS" ? "Microsoft Teams" : "Google Meet"} link was created and the AI recording bot has been invited to join automatically.
-                The transcript and AI summary will appear on this lead once the meeting ends.
+                تم إنشاء رابط {createMeetingPlatform === "TEAMS" ? "Microsoft Teams" : "Google Meet"} حقيقي وتمت دعوة بوت التسجيل بالذكاء الاصطناعي (AI) للانضمام تلقائيًا.
+                سيظهر الـ Transcript وملخص الـ AI على هذا الـ Lead بمجرد انتهاء الاجتماع.
               </p>
               <div className="flex items-center gap-2 bg-[#0e1320] border border-white/10 rounded-xl p-3 mb-4">
                 <input
@@ -1072,14 +1072,14 @@ export default function LeadTable({
                   onClick={() => createMeetingLink && navigator.clipboard.writeText(createMeetingLink)}
                   className="text-xs bg-white/5 hover:bg-white/10 text-slate-300 rounded-lg px-2 py-1 transition-colors"
                 >
-                  Copy
+                  نسخ
                 </button>
               </div>
               <button
                 onClick={() => createMeetingLink && window.open(createMeetingLink, "_blank")}
                 className="w-full bg-accent hover:bg-accent text-white font-bold py-3 rounded-xl transition-colors"
               >
-                Open Meeting Now
+                افتح الاجتماع الآن
               </button>
             </div>
           </div>
@@ -1095,12 +1095,12 @@ export default function LeadTable({
           >
             <button onClick={() => { setOpenId(null); if(searchParams.get("leadId")) router.replace(window.location.pathname, {scroll: false}); }} className="absolute top-5 left-5 w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"><X size={16} /></button>
             <h2 className="text-xl font-bold text-white mb-6 border-b border-white/5 pb-4">
-              {modalMode === "edit" ? "Lead Information" :
-               modalMode === "status" ? "Lead Action" :
-               modalMode === "task" ? "Add Follow-up" :
-               modalMode === "transfer" ? "Transfer Lead to Sales" :
-               modalMode === "meeting-result" ? "Meeting Report" :
-               "Lead Details"}: {leads.find(l => l.id === openId)?.name}
+              {modalMode === "edit" ? "بيانات الـ Lead" :
+               modalMode === "status" ? "إجراء على الـ Lead" :
+               modalMode === "task" ? "إضافة Follow-up" :
+               modalMode === "transfer" ? "تحويل الـ Lead لـ Sales" :
+               modalMode === "meeting-result" ? "تقرير الاجتماع" :
+               "تفاصيل الـ Lead"}: {leads.find(l => l.id === openId)?.name}
             </h2>
             <LeadActions
               lead={leads.find(l => l.id === openId)!}
@@ -1141,40 +1141,40 @@ export default function LeadTable({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setShowAddModal(false)}>
           <div className="w-full max-w-md rounded-3xl bg-[#0f1523] border border-[#1b2438] p-6 shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setShowAddModal(false)} className="absolute top-5 left-5 w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"><X size={16} /></button>
-            <h3 className="text-lg font-bold text-white mb-6 border-b border-white/5 pb-4">Add New Lead Manually</h3>
+            <h3 className="text-lg font-bold text-white mb-6 border-b border-white/5 pb-4">إضافة Lead جديد يدويًا</h3>
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-slate-300 mb-1">Lead Name *</p>
+                <p className="text-sm font-medium text-slate-300 mb-1">اسم الـ Lead *</p>
                 <input
                   className="w-full bg-[#1e293b] border border-slate-700/50 text-slate-200 text-sm rounded-xl px-4 py-3 outline-none focus:border-accent/50 transition-colors placeholder:text-slate-500"
-                  placeholder="Name"
+                  placeholder="الاسم"
                   value={newLead.name}
                   onChange={(e) => setNewLead({ ...newLead, name: e.target.value })}
                 />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-300 mb-1">Phone Number *</p>
+                <p className="text-sm font-medium text-slate-300 mb-1">رقم الهاتف *</p>
                 <input
                   className="w-full bg-[#1e293b] border border-slate-700/50 text-slate-200 text-sm rounded-xl px-4 py-3 outline-none focus:border-accent/50 transition-colors placeholder:text-slate-500"
-                  placeholder="Phone Number"
+                  placeholder="رقم الهاتف"
                   value={newLead.phone}
                   onChange={(e) => setNewLead({ ...newLead, phone: e.target.value })}
                 />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-300 mb-1">Company (optional)</p>
+                <p className="text-sm font-medium text-slate-300 mb-1">الشركة (اختياري)</p>
                 <input
                   className="w-full bg-[#1e293b] border border-slate-700/50 text-slate-200 text-sm rounded-xl px-4 py-3 outline-none focus:border-accent/50 transition-colors placeholder:text-slate-500"
-                  placeholder="Company"
+                  placeholder="الشركة"
                   value={newLead.company}
                   onChange={(e) => setNewLead({ ...newLead, company: e.target.value })}
                 />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-300 mb-1">Need (optional)</p>
+                <p className="text-sm font-medium text-slate-300 mb-1">الاحتياج (اختياري)</p>
                 <input
                   className="w-full bg-[#1e293b] border border-slate-700/50 text-slate-200 text-sm rounded-xl px-4 py-3 outline-none focus:border-accent/50 transition-colors placeholder:text-slate-500"
-                  placeholder="Need"
+                  placeholder="الاحتياج"
                   value={newLead.need}
                   onChange={(e) => setNewLead({ ...newLead, need: e.target.value })}
                 />
@@ -1186,14 +1186,14 @@ export default function LeadTable({
                 className="px-4 py-2 text-sm font-medium text-slate-400 hover:text-white transition-colors"
                 disabled={busy}
               >
-                Cancel
+                إلغاء
               </button>
               <button
                 onClick={handleAddLead}
                 className="bg-accent hover:bg-accent text-white px-6 py-2.5 rounded-xl text-sm font-medium transition-colors"
                 disabled={busy || !newLead.name || !newLead.phone}
               >
-                {busy ? "Adding..." : "Add Lead"}
+                {busy ? "جاري الإضافة..." : "إضافة Lead"}
               </button>
             </div>
           </div>
@@ -1321,54 +1321,54 @@ export function LeadActions({
       {mode === "edit" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <p className="mb-1 text-xs text-slate-500">Name</p>
+            <p className="mb-1 text-xs text-slate-500">الاسم</p>
             <input
               className="input-field text-sm w-full py-3"
-              placeholder="Name"
+              placeholder="الاسم"
               value={edit.name}
               onChange={(e) => setEdit({ ...edit, name: e.target.value })}
             />
           </div>
           <div>
-            <p className="mb-1 text-xs text-slate-500">Phone</p>
+            <p className="mb-1 text-xs text-slate-500">رقم الهاتف</p>
             <input
               className="input-field text-sm w-full py-3"
-              placeholder="Phone"
+              placeholder="رقم الهاتف"
               dir="ltr"
               value={edit.phone}
               onChange={(e) => setEdit({ ...edit, phone: e.target.value })}
             />
           </div>
           <div>
-            <p className="mb-1 text-xs text-slate-500">Email</p>
+            <p className="mb-1 text-xs text-slate-500">البريد الإلكتروني</p>
             <input
               className="input-field text-sm w-full py-3"
-              placeholder="Email"
+              placeholder="البريد الإلكتروني"
               dir="ltr"
               value={edit.email}
               onChange={(e) => setEdit({ ...edit, email: e.target.value })}
             />
           </div>
           <div>
-            <p className="mb-1 text-xs text-slate-500">Company</p>
+            <p className="mb-1 text-xs text-slate-500">الشركة</p>
             <input
               className="input-field text-sm w-full py-3"
-              placeholder="Company"
+              placeholder="الشركة"
               value={edit.company}
               onChange={(e) => setEdit({ ...edit, company: e.target.value })}
             />
           </div>
           <div>
-            <p className="mb-1 text-xs text-slate-500">Need</p>
+            <p className="mb-1 text-xs text-slate-500">الاحتياج</p>
             <input
               className="input-field text-sm w-full py-3"
-              placeholder="Need"
+              placeholder="الاحتياج"
               value={edit.need}
               onChange={(e) => setEdit({ ...edit, need: e.target.value })}
             />
           </div>
           <div>
-            <p className="mb-1 text-xs text-slate-500">Lead Tier</p>
+            <p className="mb-1 text-xs text-slate-500">Tier الـ Lead</p>
             <select
               className="input-field text-sm w-full py-3"
               value={edit.tier}
@@ -1376,16 +1376,16 @@ export function LeadActions({
             >
               {TIER_OPTIONS.map((s) => (
                 <option key={s} value={s}>
-                  {s === "HOT" ? "Hot" : s === "WARM" ? "Warm" : s === "COLD" ? "Cold" : "Normal"}
+                  {s === "HOT" ? "Hot" : s === "WARM" ? "Warm" : s === "COLD" ? "Cold" : "عادي"}
                 </option>
               ))}
             </select>
           </div>
           <div className="sm:col-span-3">
-            <p className="mb-1 text-xs text-slate-500">Tele-Sales Notes</p>
+            <p className="mb-1 text-xs text-slate-500">ملاحظات Tele-Sales</p>
             <textarea
               className="input-field text-sm w-full py-3 opacity-80 cursor-not-allowed"
-              placeholder="None"
+              placeholder="لا يوجد"
               rows={2}
               value={edit.notes}
               disabled
@@ -1393,10 +1393,10 @@ export function LeadActions({
           </div>
           {isSalesView && (
             <div className="sm:col-span-3">
-              <p className="mb-1 text-xs text-purple-400 font-bold">Sales Notes (private to you)</p>
+              <p className="mb-1 text-xs text-purple-400 font-bold">ملاحظات Sales (خاصة بك)</p>
               <textarea
                 className="input-field text-sm w-full py-3 border-purple-500/30 focus:border-purple-500"
-                placeholder="Write your notes and meeting assessment here..."
+                placeholder="اكتب ملاحظاتك وتقييمك للاجتماع هنا..."
                 rows={4}
                 value={edit.salesNotes}
                 onChange={(e) => setEdit({ ...edit, salesNotes: e.target.value })}
@@ -1404,7 +1404,7 @@ export function LeadActions({
             </div>
           )}
           <div className="sm:col-span-3">
-            <p className="mb-1 text-xs text-slate-500">Store / Website Link</p>
+            <p className="mb-1 text-xs text-slate-500">رابط المتجر / الموقع</p>
             <div className="space-y-3">
               {storeUrls.map((url, idx) => (
                 <div key={idx} className="flex items-center gap-2">
@@ -1427,7 +1427,7 @@ export function LeadActions({
                       rel="noopener noreferrer"
                       className="btn-ghost px-4 py-3 text-sm text-accent-soft whitespace-nowrap"
                     >
-                      Open ↗
+                      فتح ↗
                     </a>
                   )}
                   {storeUrls.length > 1 && (
@@ -1445,17 +1445,17 @@ export function LeadActions({
               onClick={() => setStoreUrls([...storeUrls, ""])}
               className="mt-3 text-sm font-semibold text-accent-soft hover:text-accent transition-colors"
             >
-              + Add Another Link
+              + إضافة رابط آخر
             </button>
           </div>
           <div className="sm:col-span-3">
-            <p className="mb-1 text-xs text-slate-500">Social Media Account Links</p>
+            <p className="mb-1 text-xs text-slate-500">روابط حسابات السوشيال ميديا</p>
             <div className="space-y-3">
               {socialMediaUrls.map((url, idx) => (
                 <div key={idx} className="flex items-center gap-2">
                   <input
                     className="input-field text-sm flex-1 py-3"
-                    placeholder="Enter the link here..."
+                    placeholder="أدخل الرابط هنا..."
                     dir="ltr"
                     type="url"
                     value={url}
@@ -1472,7 +1472,7 @@ export function LeadActions({
                       rel="noopener noreferrer"
                       className="btn-ghost px-4 py-3 text-sm text-accent-soft whitespace-nowrap"
                     >
-                      Open ↗
+                      فتح ↗
                     </a>
                   )}
                   {socialMediaUrls.length > 1 && (
@@ -1490,7 +1490,7 @@ export function LeadActions({
               onClick={() => setSocialMediaUrls([...socialMediaUrls, ""])}
               className="mt-3 text-sm font-semibold text-accent-soft hover:text-accent transition-colors"
             >
-              + Add Another Link
+              + إضافة رابط آخر
             </button>
           </div>
           <div className="flex gap-3 sm:col-span-3 mt-2">
@@ -1511,11 +1511,11 @@ export function LeadActions({
               }}
               className={`text-sm py-3 px-6 flex-1 transition-colors ${saved ? 'bg-emerald-500 text-white rounded-xl shadow-lg font-semibold' : 'btn-primary'}`}
             >
-              {saved ? "Saved successfully" : "Save Changes"}
+              {saved ? "تم الحفظ بنجاح" : "حفظ التغييرات"}
             </button>
             {canDelete && (
               <button disabled={busy} onClick={onDelete} className="btn-ghost text-sm py-3 px-6 text-status-hot">
-                Permanently Delete Lead
+                حذف الـ Lead نهائيًا
               </button>
             )}
           </div>
@@ -1524,7 +1524,7 @@ export function LeadActions({
 
       {mode === "status" && (
         <div className="space-y-4 max-w-sm mx-auto">
-          <p className="text-sm font-semibold text-slate-400 mb-2">Lead Action</p>
+          <p className="text-sm font-semibold text-slate-400 mb-2">إجراء على الـ Lead</p>
           <select
             disabled={busy}
             defaultValue={isSalesView ? lead.salesStatus : lead.status}
@@ -1543,7 +1543,7 @@ export function LeadActions({
       {mode === "task" && (
         <div className="space-y-8 max-w-lg mx-auto">
           <div className="space-y-2 mb-6">
-            <p className="text-sm font-semibold text-slate-400">Update Status</p>
+            <p className="text-sm font-semibold text-slate-400">تحديث الـ Status</p>
             <select
               disabled={busy}
               defaultValue={isSalesView ? lead.salesStatus : lead.status}
@@ -1558,7 +1558,7 @@ export function LeadActions({
             </select>
           </div>
           <div className="space-y-3 pb-6">
-            <h3 className="text-lg font-bold text-accent-soft mb-4">Add Follow-up</h3>
+            <h3 className="text-lg font-bold text-accent-soft mb-4">إضافة Follow-up</h3>
             <input
               type="datetime-local"
               className="input-field text-sm py-3 w-full"
@@ -1566,10 +1566,10 @@ export function LeadActions({
               onChange={(e) => setFollowUpDate(e.target.value)}
             />
             <div className="space-y-1 mt-2">
-              <p className="text-xs text-slate-500">Follow-up Notes</p>
+              <p className="text-xs text-slate-500">ملاحظات Follow-up</p>
               <textarea
                 rows={3}
-                placeholder="Write follow-up notes here..."
+                placeholder="اكتب ملاحظات الـ Follow-up هنا..."
                 className="input-field text-sm resize-none py-3 w-full"
                 value={followUpNotes}
                 onChange={(e) => setFollowUpNotes(e.target.value)}
@@ -1590,7 +1590,7 @@ export function LeadActions({
               }}
               className={`w-full text-sm py-3 mt-4 transition-colors ${saved ? 'bg-emerald-500 text-white rounded-xl shadow-lg font-semibold' : 'btn-primary'}`}
             >
-              {saved ? "Follow-up saved successfully" : "Save Follow-up"}
+              {saved ? "تم حفظ الـ Follow-up بنجاح" : "حفظ الـ Follow-up"}
             </button>
           </div>
         </div>
@@ -1599,10 +1599,10 @@ export function LeadActions({
       {mode === "meeting-result" && isSalesView && (
         <div className="space-y-4 max-w-sm mx-auto">
           <div className="space-y-2 mt-2">
-            <p className="text-sm font-semibold text-slate-400">Meeting Result & Sales Notes</p>
+            <p className="text-sm font-semibold text-slate-400">نتيجة الاجتماع وملاحظات Sales</p>
             <textarea
               rows={4}
-              placeholder="Write what happened in the meeting and any details relevant to the supervisor..."
+              placeholder="اكتب ما حدث في الاجتماع وأي تفاصيل مهمة للمسؤول..."
               className="input-field text-sm resize-none py-3 w-full"
               value={meetingResult}
               onChange={(e) => setMeetingResult(e.target.value)}
@@ -1632,7 +1632,7 @@ export function LeadActions({
             }}
             className={`w-full text-sm py-3 mt-4 transition-colors ${saved ? 'bg-emerald-500 text-white rounded-xl shadow-lg font-semibold' : 'btn-primary'}`}
           >
-            {saved ? "Report saved successfully" : "Finish Meeting & Save Report"}
+            {saved ? "تم حفظ التقرير بنجاح" : "إنهاء الاجتماع وحفظ التقرير"}
           </button>
         </div>
       )}
@@ -1640,12 +1640,12 @@ export function LeadActions({
       {mode === "upload-contract" && isSalesView && (
         <div className="space-y-4 max-w-sm mx-auto">
           <div className="space-y-2 mt-2">
-            <p className="text-sm font-semibold text-slate-400">Upload Lead&apos;s Contract</p>
+            <p className="text-sm font-semibold text-slate-400">رفع عقد الـ Lead</p>
             {lead.contractUrl && (
               <div className="flex flex-col gap-2 mb-4 mt-2">
                 {lead.contractUrl.split(',').filter(Boolean).map((url, idx) => (
                   <a key={idx} href={url} target="_blank" className="flex items-center justify-center gap-2 bg-accent/10 hover:bg-accent/20 text-accent-soft border border-accent/20 rounded-xl py-2.5 px-4 text-sm font-semibold transition-colors">
-                    <FileText size={14} /> View Contract #{idx + 1}
+                    <FileText size={14} /> عرض العقد #{idx + 1}
                   </a>
                 ))}
               </div>
@@ -1686,27 +1686,27 @@ export function LeadActions({
             }}
             className={`w-full text-sm py-3 mt-4 transition-colors ${saved ? 'bg-emerald-500 text-white rounded-xl shadow-lg font-semibold' : 'btn-primary'}`}
           >
-            {uploading ? "Uploading..." : saved ? "Contract uploaded successfully" : "Upload File"}
+            {uploading ? "جاري الرفع..." : saved ? "تم رفع العقد بنجاح" : "رفع الملف"}
           </button>
         </div>
       )}
 
       {mode === "transfer" && allowTransfer && (
         <div className="space-y-6 max-w-md mx-auto">
-          <h3 className="text-lg font-bold text-accent-soft mb-4 border-b border-white/5 pb-2">Transfer Lead to Sales</h3>
+          <h3 className="text-lg font-bold text-accent-soft mb-4 border-b border-white/5 pb-2">تحويل الـ Lead لـ Sales</h3>
 
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-slate-400">Transfer to Sales</p>
+            <p className="text-sm font-semibold text-slate-400">تحويل لـ Sales</p>
             <select
               className="input-field text-sm py-3 w-full"
               value={selectedSales}
               onChange={(e) => setSelectedSales(e.target.value)}
             >
-              <option value="">Select Sales Rep</option>
+              <option value="">اختر مندوب Sales</option>
               {salesTeam?.map((s) => {
                 // If they are in the live online list, show "online", else if they have a very recent static lastActiveAt show "recently active", else nothing
                 // Note: <option> can only hold plain text, so this is a text label, not a colored dot.
-                let statusLabel = onlineSalesIds.includes(s.id) ? "Online now" : "";
+                let statusLabel = onlineSalesIds.includes(s.id) ? "متصل الآن" : "";
                 if (!statusLabel && s.lastActiveAt) {
                   // Date.now() during render is flagged as impure by React
                   // Compiler; a fully pure version would need a
@@ -1714,7 +1714,7 @@ export function LeadActions({
                   // text label, which isn't worth it here.
                   // eslint-disable-next-line react-hooks/purity
                   const diff = (Date.now() - new Date(s.lastActiveAt).getTime()) / 1000 / 60;
-                  if (diff < 60) statusLabel = "Recently active";
+                  if (diff < 60) statusLabel = "نشط مؤخرًا";
                 }
 
                 return (
@@ -1727,7 +1727,7 @@ export function LeadActions({
           </div>
 
           <div className="space-y-2 pt-2">
-            <p className="text-sm font-semibold text-slate-400">Schedule New Meeting</p>
+            <p className="text-sm font-semibold text-slate-400">تحديد موعد اجتماع جديد</p>
             <input
               type="datetime-local"
               className="input-field text-sm py-3 w-full"
@@ -1737,10 +1737,10 @@ export function LeadActions({
           </div>
 
           <div className="space-y-1 pt-2">
-            <p className="text-xs text-slate-500">Notes for Sales about the lead</p>
+            <p className="text-xs text-slate-500">ملاحظات لـ Sales عن الـ Lead</p>
             <textarea
               rows={3}
-              placeholder="Write what the sales rep needs to know about the lead..."
+              placeholder="اكتب ما يحتاج مندوب الـ Sales معرفته عن الـ Lead..."
               className="input-field text-sm resize-none py-3 w-full"
               value={meetingNotes}
               onChange={(e) => setMeetingNotes(e.target.value)}
@@ -1748,10 +1748,10 @@ export function LeadActions({
           </div>
 
           <div className="space-y-1 pt-2">
-            <p className="text-xs text-amber-400 font-semibold flex items-center gap-1.5"><FileText size={14} /> Additional notes about the lead&apos;s interest (saved to the lead&apos;s file)</p>
+            <p className="text-xs text-amber-400 font-semibold flex items-center gap-1.5"><FileText size={14} /> ملاحظات إضافية عن اهتمام الـ Lead (تُحفظ في ملف الـ Lead)</p>
             <textarea
               rows={3}
-              placeholder="Lead's interest level, background info, anything important for Sales to know before the meeting..."
+              placeholder="مستوى اهتمام الـ Lead، معلومات أساسية، أي شيء مهم يحتاج Sales معرفته قبل الاجتماع..."
               className="input-field text-sm resize-none py-3 w-full border-amber-500/30 focus:border-amber-500/60"
               value={meetingResultNotes}
               onChange={(e) => setMeetingResultNotes(e.target.value)}
@@ -1769,7 +1769,7 @@ export function LeadActions({
             onClick={async () => {
               setTransferError("");
               if (!selectedSales || !meetingDate || !meetingNotes.trim()) {
-                setTransferError("All fields must be filled (sales rep, meeting date, and lead notes) to complete the transfer.");
+                setTransferError("يجب ملء كل الحقول (مندوب Sales، موعد الاجتماع، وملاحظات الـ Lead) لإتمام التحويل.");
                 return;
               }
               try {
@@ -1799,7 +1799,7 @@ export function LeadActions({
             }}
             className={`w-full text-sm py-3 mt-4 transition-colors ${saved ? 'bg-emerald-500 text-white rounded-xl shadow-lg font-semibold' : 'btn-primary'}`}
           >
-            {saved ? "Data saved and lead transferred successfully" : "Save Data & Transfer Lead"}
+            {saved ? "تم حفظ البيانات وتحويل الـ Lead بنجاح" : "حفظ البيانات وتحويل الـ Lead"}
           </button>
         </div>
       )}
@@ -1808,7 +1808,7 @@ export function LeadActions({
         <div className="space-y-6">
           <div className="bg-[#182032] border border-white/5 rounded-2xl p-6">
             <h3 className="text-lg font-bold text-accent-soft mb-6 flex items-center gap-2">
-              <ClipboardList size={14} /> Activity Log (History)
+              <ClipboardList size={14} /> سجل النشاط
             </h3>
             
             {lead.activities && lead.activities.length > 0 ? (
@@ -1818,7 +1818,7 @@ export function LeadActions({
                     <span className="absolute -right-[31px] top-1.5 w-3.5 h-3.5 rounded-full bg-accent ring-4 ring-[#0f1523]"></span>
                     <div className="bg-[#121826] border border-white/5 rounded-xl p-4 shadow-sm hover:border-white/10 transition-colors">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2">
-                        <span className="text-sm font-bold text-accent-soft">{a.user?.name || "System"}</span>
+                        <span className="text-sm font-bold text-accent-soft">{a.user?.name || "النظام"}</span>
                         <span className="text-xs font-medium text-slate-500 bg-white/5 px-2 py-1 rounded-md" dir="ltr">{formatDateTime(a.createdAt)}</span>
                       </div>
                       <p className="text-sm text-slate-300 leading-relaxed">{a.message}</p>
@@ -1827,7 +1827,7 @@ export function LeadActions({
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 text-sm text-slate-500">No activity recorded yet</div>
+              <div className="text-center py-8 text-sm text-slate-500">لا يوجد نشاط مسجل حتى الآن</div>
             )}
           </div>
         </div>

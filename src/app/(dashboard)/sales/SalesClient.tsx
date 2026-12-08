@@ -57,11 +57,11 @@ export default function SalesClient({ leads }: { leads: LeadRow[] }) {
               // Trigger a global custom event to show a toast, or just alert?
               // Since we want in-system toast, let's use the NotificationBell or window event.
               if (typeof window !== "undefined") {
-                const event = new CustomEvent("addToast", { 
-                  detail: { 
-                    type: "warning", 
-                    message: `Reminder: you have a meeting with lead ${lead.name} in ${diffMins === 0 ? 'now!' : diffMins + ' minutes'}`
-                  } 
+                const event = new CustomEvent("addToast", {
+                  detail: {
+                    type: "warning",
+                    message: `تذكير: لديك اجتماع مع الـ Lead ${lead.name} خلال ${diffMins === 0 ? 'الآن!' : diffMins + ' دقيقة'}`
+                  }
                 });
                 window.dispatchEvent(event);
                 
@@ -87,13 +87,13 @@ export default function SalesClient({ leads }: { leads: LeadRow[] }) {
 
       <div className="mb-6 flex space-x-2 space-x-reverse overflow-x-auto border-b border-white/10 pb-2">
         {([
-          { key: "all",           label: `All (${leads.length})`,                   color: "accent" },
-          { key: "new",           label: `New (${newLeads.length})`,              color: "blue" },
-          { key: "meetings_today",label: `Today's Meetings (${todaysMeetings.length})`, color: "accent" },
-          { key: "no_answer",     label: `No Answer/Not Available (${noAnswerLeads.length})`,color: "yellow" },
-          { key: "followup",      label: `Needs Follow-up (${followupLeads.length})`, color: "purple" },
-          { key: "won",           label: `Won (${wonLeads.length})`,              color: "won" },
-          { key: "lost",          label: `Lost (${lostLeads.length})`,             color: "lost" },
+          { key: "all",           label: `الكل (${leads.length})`,                   color: "accent" },
+          { key: "new",           label: `جديد (${newLeads.length})`,              color: "blue" },
+          { key: "meetings_today",label: `اجتماعات اليوم (${todaysMeetings.length})`, color: "accent" },
+          { key: "no_answer",     label: `لا يوجد رد/غير متاح (${noAnswerLeads.length})`,color: "yellow" },
+          { key: "followup",      label: `يحتاج Follow-up (${followupLeads.length})`, color: "purple" },
+          { key: "won",           label: `ناجح (${wonLeads.length})`,              color: "won" },
+          { key: "lost",          label: `خاسر (${lostLeads.length})`,             color: "lost" },
         ] satisfies { key: SalesTab; label: string; color: string }[]).map(tab => (
           <button
             key={tab.key}

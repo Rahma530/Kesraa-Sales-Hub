@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "An error occurred");
+      if (!res.ok) throw new Error(data.error ?? "حدث خطأ");
       setSent(true);
     } catch (e) {
       setError(getErrorMessage(e));
@@ -35,23 +35,23 @@ export default function ForgotPasswordPage() {
       <div className="glass-panel w-full max-w-md p-10 py-12">
         <div className="mb-10 text-center">
           <h1 className="text-3xl font-bold text-white">Kesra CRM</h1>
-          <p className="mt-1 text-sm text-[#a89bb8]">Reset your password</p>
+          <p className="mt-1 text-sm text-[#a89bb8]">إعادة تعيين كلمة المرور</p>
         </div>
 
         {sent ? (
           <div className="flex flex-col gap-4 text-center">
             <p className="text-sm text-slate-300">
-              If an account exists for <span dir="ltr" className="font-semibold text-white">{email}</span>, a password reset link has been sent to it. Check your inbox (and spam folder) — the link expires in 1 hour.
+              لو في حساب مسجل بـ <span dir="ltr" className="font-semibold text-white">{email}</span>، تم إرسال رابط إعادة تعيين كلمة المرور إليه. افحص بريدك الوارد (وملف الـ spam) — الرابط صالح لمدة ساعة واحدة.
             </p>
             <Link href="/login" className="btn-primary w-full text-center">
-              Back to Sign In
+              العودة لتسجيل الدخول
             </Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-400">
-                Email
+                البريد الإلكتروني
               </label>
               <input
                 type="email"
@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
                 required
               />
               <p className="mt-1.5 text-xs text-slate-500">
-                Enter the same email you signed in with — we&apos;ll send the reset link there.
+                أدخل نفس البريد الإلكتروني اللي سجّلت دخولك بيه — هنبعتلك رابط إعادة التعيين عليه.
               </p>
             </div>
 
@@ -74,11 +74,11 @@ export default function ForgotPasswordPage() {
             )}
 
             <button type="submit" disabled={loading} className="btn-primary w-full">
-              {loading ? "Sending..." : "Send Reset Link"}
+              {loading ? "جاري الإرسال..." : "إرسال رابط إعادة التعيين"}
             </button>
 
             <Link href="/login" className="block text-center text-xs text-slate-400 hover:text-white">
-              Back to Sign In
+              العودة لتسجيل الدخول
             </Link>
           </form>
         )}
