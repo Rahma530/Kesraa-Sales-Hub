@@ -44,7 +44,15 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const TIER_COLORS: Record<string, string> = {
+  // "LEAD" is the tier field's own default (schema: `tier String
+  // @default("LEAD")`) — meaning "not yet classified", not a real tier a
+  // human ever picks. "WARM" is the one every classified lead actually
+  // starts at (bulk-upload route, LeadTable's TIER_OPTIONS) and was missing
+  // its own color entirely — it fell through to the generic `COLORS.accent`
+  // purple, which happens to be the same purple used elsewhere in this UI,
+  // making a mostly-WARM pie look like one undifferentiated color.
   LEAD: COLORS.new,
+  WARM: "#f59e0b",
   HOT: COLORS.hot,
   COLD: COLORS.gold,
 };
@@ -129,12 +137,23 @@ export function StatusBarChart({ data }: { data: { status: string; count: number
   );
 }
 
+// Below this share of the pie, a slice is too thin for its label to render
+// without overlapping its neighbors' labels (several thin slices all have
+// their mid-angles close together) — e.g. one tier holding ~95%+ of all
+// leads crushes the other 2-3 slices into a sliver, and their labels used
+// to render anyway, stacking on top of each other into an unreadable
+// jumble. The color + legend + tooltip-on-hover already communicate the
+// exact value for a slice this thin, so its own on-chart label is dropped
+// rather than crammed in illegibly.
+const MIN_PIE_LABEL_PERCENT = 0.045;
+
 function renderPieValueLabel({
   cx,
   cy,
   midAngle,
   innerRadius,
   outerRadius,
+  percent,
   value,
 }: {
   cx: number;
@@ -142,8 +161,10 @@ function renderPieValueLabel({
   midAngle: number;
   innerRadius: number;
   outerRadius: number;
+  percent: number;
   value: number;
 }) {
+  if (percent < MIN_PIE_LABEL_PERCENT) return null;
   const RADIAN = Math.PI / 180;
   const radius = innerRadius + (outerRadius - innerRadius) / 2;
   const x = cx + radius * Math.cos(-midAngle * RADIAN);
